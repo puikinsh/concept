@@ -8,13 +8,14 @@
             </button>
 
             <!-- Brand -->
-            <a class="navbar-brand" href="index.html">Concept</a>
+            <a class="navbar-brand" href="/index.html">Concept</a>
 
             <!-- Search Bar - Hidden on Mobile -->
             <div class="mx-auto d-none d-md-block">
                 <div class="top-search-bar">
                     <i class="fas fa-search search-icon"></i>
-                    <input class="form-control" type="search" placeholder="Search anything..." aria-label="Search">
+                    <input class="form-control" data-page-search type="search" placeholder="Search pages" aria-label="Search pages" aria-controls="top-pages" autocomplete="off">
+                    <div class="list-group page-results" id="top-pages" hidden></div>
                 </div>
             </div>
 
@@ -29,7 +30,7 @@
 
                 <!-- Apps Grid - Hidden on small mobile -->
                 <li class="nav-item dropdown d-none d-sm-block">
-                    <a class="nav-link nav-icons" href="#" id="navbarApps" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Th">
+                    <a class="nav-link nav-icons" href="#" id="navbarApps" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Quick apps">
                         <i aria-hidden="true" class="fas fa-th"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end apps-dropdown">
@@ -38,19 +39,19 @@
                         </div>
                         <div class="dropdown-divider"></div>
                         <div class="apps-grid">
-                            <a href="#" class="app-item">
+                            <a href="/pages/calendar.html" class="app-item">
                                 <i class="fas fa-calendar text-primary"></i>
                                 <span>Calendar</span>
                             </a>
-                            <a href="#" class="app-item">
+                            <a href="/pages/email/inbox.html" class="app-item">
                                 <i class="fas fa-envelope text-success"></i>
                                 <span>Email</span>
                             </a>
-                            <a href="#" class="app-item">
+                            <a href="https://github.com/puikinsh/concept#readme" class="app-item">
                                 <i class="fas fa-file-alt text-warning"></i>
                                 <span>Docs</span>
                             </a>
-                            <a href="#" class="app-item">
+                            <a href="/pages/dashboards/sales.html" class="app-item">
                                 <i class="fas fa-chart-line text-info"></i>
                                 <span>Analytics</span>
                             </a>
@@ -59,115 +60,63 @@
                 </li>
 
                 <!-- Notifications -->
-                <li class="nav-item dropdown notification">
-                    <a class="nav-link nav-icons" href="#" id="navbarNotifications" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
-                        <i class="fas fa-bell"></i>
-                        <span class="indicator"></span>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end notification-dropdown">
-                        <div class="dropdown-header d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0">Notifications</h6>
-                            <span class="badge bg-primary rounded-pill">4 New</span>
-                        </div>
-                        <div class="dropdown-divider"></div>
-                        <div class="notification-list">
-                            <a href="#" class="dropdown-item">
-                                <div class="notification-item">
-                                    <div class="notification-item-icon bg-success-light">
-                                        <i class="fas fa-check text-success"></i>
-                                    </div>
-                                    <div class="notification-item-content">
-                                        <p class="mb-0 fw-medium">Order #12345 completed</p>
-                                        <small class="text-muted">2 min ago</small>
-                                    </div>
-                                </div>
-                            </a>
-                            <a href="#" class="dropdown-item">
-                                <div class="notification-item">
-                                    <div class="notification-item-icon bg-info-light">
-                                        <i class="fas fa-user text-info"></i>
-                                    </div>
-                                    <div class="notification-item-content">
-                                        <p class="mb-0 fw-medium">New user registered</p>
-                                        <small class="text-muted">15 min ago</small>
-                                    </div>
-                                </div>
-                            </a>
-                            <a href="#" class="dropdown-item">
-                                <div class="notification-item">
-                                    <div class="notification-item-icon bg-warning-light">
-                                        <i class="fas fa-exclamation-triangle text-warning"></i>
-                                    </div>
-                                    <div class="notification-item-content">
-                                        <p class="mb-0 fw-medium">Low stock alert</p>
-                                        <small class="text-muted">1 hour ago</small>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item text-center text-primary">View all notifications</a>
+                <li class="nav-item dropdown">
+                    <button class="nav-link nav-icons" type="button" id="navbarNotifications" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications">
+                        <i class="fas fa-bell" aria-hidden="true"></i>
+                        <span class="feed-count" data-count>3</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notification-dropdown" role="group" aria-labelledby="navbarNotifications" data-feed="notifications">
+                        <div class="dropdown-header d-flex align-items-center gap-2"><h6 class="mb-0">Notifications</h6><small class="ms-auto" data-unread role="status">3 new</small></div>
+                        <button type="button" class="btn btn-link btn-sm mx-2 text-decoration-none" data-read-all>Mark all read</button>
+                        <a href="/index.html#recent-orders" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="orders">
+                            <i class="fas fa-box mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>Review recent orders</strong><small class="d-block text-muted">See today’s fulfillment queue</small></div>
+                        </a>
+                        <a href="/pages/users.html" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="account">
+                            <i class="fas fa-user mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>New user registered</strong><small class="d-block text-muted">Check user access</small></div>
+                        </a>
+                        <a href="/pages/ecommerce/products.html" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="stock">
+                            <i class="fas fa-boxes mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>Stock review due</strong><small class="d-block text-muted">View the product catalog</small></div>
+                        </a>
                     </div>
                 </li>
 
-                <!-- Messages - Hidden on small mobile -->
-                <li class="nav-item dropdown d-none d-sm-block">
-                    <a class="nav-link nav-icons" href="#" id="navbarMessages" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Messages">
-                        <i class="fas fa-envelope"></i>
-                        <span class="indicator"></span>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end messages-dropdown">
-                        <div class="dropdown-header d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0">Messages</h6>
-                            <span class="badge bg-primary rounded-pill">3 New</span>
-                        </div>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item">
-                            <div class="message-item d-flex">
-                                <img src="https://ui-avatars.com/api/?name=Sarah+Johnson&background=5969ff&color=fff" alt="User" class="rounded-circle me-3" width="40">
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-0">Sarah Johnson</h6>
-                                    <p class="mb-0 text-muted small">Hey, are you available for a quick call?</p>
-                                    <small class="text-muted">5 min ago</small>
-                                </div>
-                            </div>
+                <!-- Messages -->
+                <li class="nav-item dropdown">
+                    <button class="nav-link nav-icons" type="button" id="navbarMessages" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Messages">
+                        <i class="fas fa-envelope" aria-hidden="true"></i>
+                        <span class="feed-count" data-count>3</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end messages-dropdown" role="group" aria-labelledby="navbarMessages" data-feed="mail">
+                        <div class="dropdown-header d-flex align-items-center gap-2"><h6 class="mb-0">Messages</h6><small class="ms-auto" data-unread role="status">3 new</small></div>
+                        <button type="button" class="btn btn-link btn-sm mx-2 text-decoration-none" data-read-all>Mark all read</button>
+                        <a href="/pages/email/details.html?id=1" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="launch">
+                            <i class="fas fa-envelope mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>John Doe</strong><small class="d-block text-muted">Q4 Product Launch Strategy Meeting</small></div>
                         </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item">
-                            <div class="message-item d-flex">
-                                <img src="https://ui-avatars.com/api/?name=Mike+Davis&background=28a745&color=fff" alt="User" class="rounded-circle me-3" width="40">
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-0">Mike Davis</h6>
-                                    <p class="mb-0 text-muted small">The quarterly report is ready for review</p>
-                                    <small class="text-muted">2 hours ago</small>
-                                </div>
-                            </div>
+                        <a href="/pages/email/details.html?id=5" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="api">
+                            <i class="fas fa-envelope mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>David Wilson</strong><small class="d-block text-muted">API Documentation Update</small></div>
                         </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item">
-                            <div class="message-item d-flex">
-                                <img src="https://ui-avatars.com/api/?name=Lisa+Chen&background=dc3545&color=fff" alt="User" class="rounded-circle me-3" width="40">
-                                <div class="flex-grow-1">
-                                    <h6 class="mb-0">Lisa Chen</h6>
-                                    <p class="mb-0 text-muted small">Thanks for the help yesterday!</p>
-                                    <small class="text-muted">1 day ago</small>
-                                </div>
-                            </div>
+                        <a href="/pages/email/details.html?id=2" class="dropdown-item d-flex gap-2 align-items-start text-wrap py-3" data-read-id="budget">
+                            <i class="fas fa-envelope mt-1 text-primary" aria-hidden="true"></i>
+                            <div><strong>Sarah Miller</strong><small class="d-block text-muted">Budget Review - Updated Figures</small></div>
                         </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item text-center text-primary">View all messages</a>
+                        <a href="/pages/email/inbox.html" class="dropdown-item text-center text-primary py-2">View all messages</a>
                     </div>
                 </li>
 
                 <!-- User Profile -->
                 <li class="nav-item dropdown nav-user ms-2">
                     <a class="nav-link p-0" href="#" id="navbarUser" data-bs-toggle="dropdown" aria-expanded="false" aria-label="User">
-                        <img src="https://ui-avatars.com/api/?name=John+Abraham&background=5969ff&color=fff" alt="User" class="user-avatar-md rounded-circle">
+                        <span class="user-avatar-md rounded-circle profile-initials" aria-hidden="true">JA</span>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end nav-user-dropdown">
                         <div class="nav-user-info">
                             <div class="d-flex align-items-center">
-                                <img src="https://ui-avatars.com/api/?name=John+Abraham&background=5969ff&color=fff" alt="User" class="rounded-circle me-3" width="50">
+                                <span class="rounded-circle me-3 profile-initials" aria-hidden="true">JA</span>
                                 <div>
                                     <h6 class="mb-0">John Abraham</h6>
                                     <small class="text-muted">john@example.com</small>
@@ -175,11 +124,21 @@
                             </div>
                         </div>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i>My Profile</a>
-                        <a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Settings</a>
-                        <a class="dropdown-item" href="#"><i class="fas fa-credit-card me-2"></i>Billing</a>
+                        <a class="dropdown-item" href="/pages/settings.html#account"><i class="fas fa-user me-2"></i>My profile</a>
+                        <a class="dropdown-item" href="/pages/users.html"><i class="fas fa-cog me-2"></i>Team settings</a>
+                        <a class="dropdown-item" href="/index.html?tool=billing"><i class="fas fa-credit-card me-2"></i>Billing</a>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item text-danger" href="#"><i class="fas fa-power-off me-2"></i>Logout</a>
+                        <a class="dropdown-item" href="/pages/settings.html#appearance"><i class="fas fa-palette me-2" aria-hidden="true"></i>Theme customizer</a>
+                        <button type="button" class="dropdown-item" data-native-theme>Use dark mode</button>
+                        <label class="d-block px-3 py-2 small">Language
+                          <select class="form-select form-select-sm mt-1" data-native-language id="dashboard-language">
+                            <option value="en">English</option>
+                            <option value="es">Español</option>
+                            <option value="ar">العربية</option>
+                          </select>
+                        </label>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item text-danger" data-native-logout href="/pages/auth/login.html"><i class="fas fa-sign-out-alt me-2" aria-hidden="true"></i>Sign out of demo</a>
                     </div>
                 </li>
             </ul>
@@ -196,7 +155,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <input class="form-control form-control-lg" type="search" placeholder="Search anything..." aria-label="Search" autofocus>
+                <input class="form-control" data-page-search type="search" placeholder="Search pages" aria-label="Search pages" aria-controls="mobile-pages" autocomplete="off">
+                    <div class="list-group page-results" id="mobile-pages" hidden></div>
             </div>
         </div>
     </div>

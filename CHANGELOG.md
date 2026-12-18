@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-12-18
+
+- Add Fulfillment queue to the existing menu, linked to local sample records.
+- Expand the page builder to 33 components, editable project files, 24 blocks and interactive HTML downloads.
+- Connect board deadlines, reminders, inbox drafts, bulk archive, team chat, notifications and invoice previews.
+- Add the **Order fulfillment** report with filters, CSV export and an offline analyst that links to the underlying records.
+- Search recent orders, filter by fulfillment and update an order. Reload to check the saved status.
+- Add a [dashboard builder and page templates](DASHBOARD.md) inside Concept. Reorder and hide existing sections, save layouts locally and export reusable HTML.
+- Add dark mode, Spanish and Arabic display preferences, responsive table actions and browser regression coverage.
+- Refresh dependencies and document the static and source editions separately.
+
 ## [5.0.1] - 2026-11-16
 
 A maintenance release: every dependency is on its latest release, Bootstrap is 5.3.9, and `npm audit` reports 0 vulnerabilities.

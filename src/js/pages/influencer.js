@@ -192,6 +192,7 @@ export function initializeInfluencerDashboard() {
     if (e.target.closest('.dropdown-item')) {
       const action = e.target.textContent.trim();
       const row = e.target.closest('tr');
+      if (!row) return;
       const campaignName = row.querySelector('h6').textContent;
 
       switch (action) {

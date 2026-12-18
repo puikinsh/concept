@@ -2,6 +2,16 @@
 import Chart from 'chart.js/auto';
 import { logger } from '../utils/logger.js';
 
+// Canvas text is outside the DOM. Keep its contrast in sync with the active surface.
+function updateChartTheme() {
+  Chart.defaults.color =
+    window.getComputedStyle(document.documentElement).getPropertyValue('--legacy-muted').trim() ||
+    '#495165';
+  for (const chart of Object.values(Chart.instances)) chart.update('none');
+}
+updateChartTheme();
+window.addEventListener('legacychange', updateChartTheme);
+
 // Chart color palette
 const colors = {
   primary: '#5969ff',

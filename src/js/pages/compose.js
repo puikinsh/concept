@@ -1,13 +1,10 @@
-// Email Compose Page functionality
 import Quill from 'quill';
-import { logger } from '../utils/logger.js';
-import { confirmDialog } from '../utils/confirm-dialog.js';
-import { showToast } from '../utils/toast.js';
 import 'quill/dist/quill.snow.css';
-
+import { confirmDialog } from '../utils/confirm-dialog.js';
+import { t } from '../utils/demo.js';
+import { attachments, draft, mail, param, sidebar, store } from './mail-store.js';
 export function initializeCompose() {
-  // Initialize Quill editor for email body
-  const _editor = new Quill('#emailEditor', {
+  const editor = new Quill('#emailEditor', {
     theme: 'snow',
     placeholder: 'Write your message here...',
     modules: {
@@ -25,115 +22,91 @@ export function initializeCompose() {
         [{ font: [] }],
         [{ align: [] }],
         ['clean'],
-        ['link', 'image', 'video']
+        ['link']
       ]
     }
   });
 
-  // Handle file attachments
-  const fileInput = document.getElementById('fileAttachment');
-  const attachmentArea = document.querySelector('.attachment-area');
-
-  if (fileInput && attachmentArea) {
-    // File input change
-    fileInput.addEventListener('change', handleFileSelect);
-
-    // Drag and drop
-    attachmentArea.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      attachmentArea.classList.add('drag-over');
-    });
-
-    attachmentArea.addEventListener('dragleave', () => {
-      attachmentArea.classList.remove('drag-over');
-    });
-
-    attachmentArea.addEventListener('drop', (e) => {
-      e.preventDefault();
-      attachmentArea.classList.remove('drag-over');
-      handleFiles(e.dataTransfer.files);
-    });
+  const form = document.getElementById('composeForm');
+  const get = (id) => document.getElementById(id);
+  const source = mail().find((item) => item.id === Number(param('forward')));
+  const current = mail().find(
+    (item) => item.folder === 'drafts' && item.id === Number(param('id'))
+  );
+  const message =
+    current ||
+    draft(
+      source
+        ? { subject: `Fwd: ${source.subject}`, preview: source.preview, files: source.files || [] }
+        : {}
+    );
+  const fields = { to: 'toEmail', cc: 'ccEmail', bcc: 'bccEmail', subject: 'emailSubject' };
+  for (const [key, id] of Object.entries(fields)) {
+    get(id).value = message[key] || '';
+    if (['cc', 'bcc'].includes(key)) {
+      get(id).type = 'email';
+      get(id).multiple = true;
+    }
   }
-
-  // Handle form submission
-  const composeForm = document.getElementById('composeForm');
-  if (composeForm) {
-    composeForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      handleSendEmail();
-    });
+  get('toEmail').required = get('emailSubject').required = true;
+  if (message.ops) editor.setContents(message.ops);
+  else editor.setText(message.preview);
+  sidebar('drafts');
+  function persist(folder = 'drafts') {
+    for (const [key, id] of Object.entries(fields)) message[key] = get(id).value.trim();
+    message.preview = editor.getText().trim();
+    message.ops = editor.getContents().ops;
+    message.folder = folder;
+    message.time = new Date().toLocaleString();
+    const result = store(message);
+    if (result && folder === 'drafts' && param('id') !== String(message.id)) {
+      history.replaceState(history.state, '', `?id=${message.id}`);
+    }
+    if (result) sidebar(folder);
+    return result;
   }
-
-  // Handle discard button
-  const discardBtn = document.querySelector('button[type="button"]:has(.fa-trash)');
-  if (discardBtn) {
-    discardBtn.addEventListener('click', handleDiscard);
-  }
-
-  // Handle save draft
-  const saveDraftBtn = document.querySelector('button[type="button"]:has(.fa-save)');
-  if (saveDraftBtn) {
-    saveDraftBtn.addEventListener('click', handleSaveDraft);
-  }
+  form.oninput = (event) => {
+    if (event.target.matches('input.form-control')) persist();
+  };
+  editor.on('text-change', () => persist());
+  const file = get('fileAttachment'),
+    area = form.querySelector('.attachment-area');
+  area.querySelector('.small').textContent = t(
+    'Local files · 500 KB max',
+    'Archivos locales · máximo 500 KB',
+    'ملفات محلية · 500 كيلوبايت كحد أقصى'
+  );
+  const add = attachments(message, area, () => persist());
+  file.onchange = () => add(file.files);
+  area.ondragover = (event) => {
+    event.preventDefault();
+    area.classList.add('drag-over');
+  };
+  area.ondragleave = () => area.classList.remove('drag-over');
+  area.ondrop = (event) => {
+    event.preventDefault();
+    area.classList.remove('drag-over');
+    add(event.dataTransfer.files);
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (persist('sent')) location.href = 'inbox.html?folder=sent';
+  };
+  form.querySelector('button:has(.fa-save)').onclick = () => {
+    if (persist()) location.href = 'inbox.html?folder=drafts';
+  };
+  form.querySelector('button:has(.fa-trash)').onclick = async () => {
+    if (
+      (await confirmDialog({
+        title: t('Discard', 'Descartar', 'تجاهل'),
+        message: t('Delete this draft?', '¿Eliminar el borrador?', 'حذف المسودة؟'),
+        confirmText: t('Delete', 'Eliminar', 'حذف')
+      })) &&
+      store({ ...message, deleted: true })
+    )
+      location.href = 'inbox.html';
+  };
 }
-
-function handleFileSelect(e) {
-  handleFiles(e.target.files);
-}
-
-function handleFiles(files) {
-  logger.info('Files attached:', files);
-  // In a real app, would handle file upload and display
-
-  // Show notification
-  showToast(`${files.length} file(s) attached successfully`, 'success');
-}
-
-function handleSendEmail() {
-  const to = document.getElementById('toEmail').value;
-  const cc = document.getElementById('ccEmail').value;
-  const bcc = document.getElementById('bccEmail').value;
-  const subject = document.getElementById('emailSubject').value;
-
-  if (!to) {
-    showToast('Please enter at least one recipient', 'error');
-    return;
-  }
-
-  if (!subject) {
-    showToast('Please enter a subject', 'error');
-    return;
-  }
-
-  // In a real app, would send the email
-  logger.info('Sending email...', { to, cc, bcc, subject });
-  showToast('Email sent successfully!', 'success');
-
-  // Redirect to inbox after delay
-  setTimeout(() => {
-    window.location.href = '/pages/email/inbox.html';
-  }, 1500);
-}
-
-async function handleDiscard() {
-  const confirmed = await confirmDialog({
-    title: 'Discard Email',
-    message: 'Are you sure you want to discard this email? Any unsaved changes will be lost.',
-    confirmText: 'Discard',
-    confirmClass: 'btn-danger'
-  });
-
-  if (confirmed) {
-    window.location.href = '/pages/email/inbox.html';
-  }
-}
-
-function handleSaveDraft() {
-  // In a real app, would save the draft
-  showToast('Draft saved successfully', 'success');
-}
-
-// Add drag-over styles
 const style = document.createElement('style');
 style.textContent = `
     .attachment-area.drag-over {

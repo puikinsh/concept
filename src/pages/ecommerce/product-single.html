@@ -116,7 +116,7 @@
                                                     <label class="form-label fw-bold">Quantity:</label>
                                                     <div class="input-group" style="width: 150px;">
                                                         <button class="btn btn-outline-secondary" type="button" onclick="decreaseQuantity()">-</button>
-                                                        <input type="number" class="form-control text-center" value="1" min="1" id="quantity">
+                                                        <input type="number" class="form-control text-center" value="1" min="1" id="quantity" max="999">
                                                         <button class="btn btn-outline-secondary" type="button" onclick="increaseQuantity()">+</button>
                                                     </div>
                                                 </div>
@@ -507,7 +507,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div>
+                <form id="reviewForm">
                     <div class="mb-3">
                         <label class="form-label">Rating</label>
                         <div class="star-rating">
@@ -534,7 +534,7 @@
                         <label for="reviewEmail" class="form-label">Email Address</label>
                         <input type="email" class="form-control" id="reviewEmail" required>
                     </div>
-                </div>
+                </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

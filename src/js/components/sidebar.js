@@ -6,6 +6,26 @@ export function initSidebar() {
   const sidebarToggle = document.querySelector('.sidebar-toggler'); // This is the hamburger in the header
   const _dashboardWrapper = document.querySelector('.dashboard-wrapper');
 
+  // The home page also hosts tools. Highlight the matching menu entry on deep links.
+  const tool = new URLSearchParams(location.search).get('tool');
+  const current =
+    tool &&
+    [...sidebar.querySelectorAll('#submenu-tools a')].find(
+      (link) => new URL(link.href).searchParams.get('tool') === tool
+    );
+  if (current) {
+    sidebar.querySelectorAll('.nav-link.active').forEach((link) => link.classList.remove('active'));
+    sidebar.querySelectorAll('.collapse.show').forEach((item) => item.classList.remove('show'));
+    sidebar.querySelectorAll('[data-bs-toggle="collapse"]').forEach((trigger) => {
+      const open = trigger.getAttribute('aria-controls') === 'submenu-tools';
+      trigger.setAttribute('aria-expanded', String(open));
+      trigger.classList.toggle('active', open);
+    });
+    current.closest('.collapse').classList.add('show');
+    current.classList.add('active');
+    current.setAttribute('aria-current', 'page');
+  }
+
   // Create overlay element
   const overlay = document.createElement('div');
   overlay.className = 'sidebar-overlay';

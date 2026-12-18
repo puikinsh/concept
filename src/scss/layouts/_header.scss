@@ -365,3 +365,14 @@
     }
   }
 }
+.profile-initials {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  background: mix($primary, $white, 12%);
+  color: $body-color;
+}

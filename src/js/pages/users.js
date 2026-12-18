@@ -14,6 +14,7 @@ export function initializeUserManagement() {
   // Initialize DataTable (vanilla JS — no jQuery needed with DataTables 2.x)
   const table = new DataTable('#userTable', {
     responsive: true,
+    deferRender: false,
     pageLength: 10,
     order: [[5, 'desc']],
     columnDefs: [
@@ -60,19 +61,18 @@ export function initializeUserManagement() {
     const role = roleFilter.value;
     const status = statusFilter.value;
 
-    // Use vanilla DataTables API instead of $.fn.dataTable
-    DataTable.ext.search.push((_settings, data) => {
-      const roleCell = data[3];
-      const statusCell = data[4];
-
-      const roleMatch = !role || roleCell.toLowerCase().includes(role.toLowerCase());
-      const statusMatch = !status || statusCell.toLowerCase().includes(status.toLowerCase());
-
-      return roleMatch && statusMatch;
+    // Keep filters stable when the display text is translated.
+    table.search.fixed('account', (_value, _data, index) => {
+      const row = table.row(index);
+      const roleCell = table.cell(index, 3).node()?.dataset.filterValue || row.node()?.dataset.role;
+      const statusCell =
+        table.cell(index, 4).node()?.dataset.filterValue || row.node()?.dataset.status;
+      return (
+        (!role || roleCell?.toLowerCase() === role) &&
+        (!status || statusCell?.toLowerCase() === status)
+      );
     });
-
     table.draw();
-    DataTable.ext.search.pop();
   }
 
   // Reset filters
@@ -80,6 +80,7 @@ export function initializeUserManagement() {
     searchInput.value = '';
     roleFilter.value = '';
     statusFilter.value = '';
+    table.search.fixed('account', null);
     table.search('').draw();
   });
 
@@ -199,7 +200,14 @@ export function initializeUserManagement() {
       };
 
       const newRowData = createUserRowData(formData);
-      table.row.add(newRowData).draw();
+      const row = table.row.add(newRowData);
+      row.draw();
+      const node = row.node();
+      if (node) {
+        node.dataset.role = formData.role;
+        node.dataset.status = formData.status;
+      }
+      filterTable();
 
       const modal = bootstrap.Modal.getInstance(document.getElementById('addUserModal'));
       modal.hide();
@@ -236,10 +244,10 @@ export function initializeUserManagement() {
       `<div class="dropdown">
         <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown"><i class="fas fa-ellipsis-v"></i></button>
         <ul class="dropdown-menu">
-          <li><a class="dropdown-item" href="#"><i class="fas fa-eye me-2"></i>View</a></li>
-          <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
+          <li><a class="dropdown-item" href="#" data-user-action="View"><i class="fas fa-eye me-2"></i>View</a></li>
+          <li><a class="dropdown-item" href="#" data-user-action="Edit"><i class="fas fa-edit me-2"></i>Edit</a></li>
           <li><hr class="dropdown-divider"></li>
-          <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
+          <li><a class="dropdown-item text-danger" href="#" data-user-action="Delete"><i class="fas fa-trash me-2"></i>Delete</a></li>
         </ul>
       </div>`
     ];
@@ -287,7 +295,7 @@ export function initializeUserManagement() {
   // Handle action buttons
   document.addEventListener('click', (e) => {
     if (e.target.closest('.dropdown-item')) {
-      const action = e.target.textContent.trim();
+      const action = e.target.closest('.dropdown-item').dataset.userAction;
       const row = e.target.closest('tr');
       if (!row) {
         return;

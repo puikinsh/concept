@@ -1,225 +1,144 @@
-import { logger } from '../utils/logger.js';
+import { Modal } from 'bootstrap';
 import { showToast } from '../utils/toast.js';
-
-// Product Single Page functionality
+import { read, save, t, el, dialog, paginate } from '../utils/demo.js';
+import { addProduct, cartLink, money, priceOf, wishlist } from './cart.js';
+const get = (selector) => document.querySelector(selector);
 export function initializeProductSingle() {
-  // Initialize star rating for review
-  initializeStarRating();
-
-  // Handle add to cart
-  const addToCartBtn = document.querySelector('.btn-primary.btn-lg');
-  if (addToCartBtn && addToCartBtn.textContent.includes('Add to Cart')) {
-    addToCartBtn.addEventListener('click', handleAddToCart);
+  const name = get('.product-info h1').textContent.trim();
+  const quantity = get('#quantity');
+  const price = get('.price h3');
+  const selected = (field) =>
+    get(`input[name=${field}]:checked`).nextElementSibling.textContent.trim();
+  function add() {
+    if (!quantity.reportValidity()) return false;
+    return addProduct(
+      name,
+      priceOf(price),
+      quantity.valueAsNumber,
+      [selected('storage'), selected('color')].join(', ')
+    );
   }
-
-  // Handle buy now
-  const buyNowBtn = document.querySelector('.btn-success.btn-lg');
-  if (buyNowBtn) {
-    buyNowBtn.addEventListener('click', handleBuyNow);
+  get('.product-info .btn-primary.btn-lg').onclick = add;
+  get('.product-info .btn-success.btn-lg').onclick = () => {
+    if (add()) window.location.href = 'checkout.html';
+  };
+  wishlist(get('.product-info button.btn-outline-secondary.btn-lg'), name);
+  document.querySelectorAll('input[name=storage]').forEach(
+    (input, index) =>
+      (input.onchange = () => {
+        price.textContent = money([1699, 1899, 2299][index]);
+      })
+  );
+  const image = get('#mainImage');
+  image.style.cursor = 'zoom-in';
+  image.onclick = () => dialog(name).body.append(elImage(image));
+  get('a[href="#reviews"]').onclick = (event) => {
+    event.preventDefault();
+    get('#reviews-tab').click();
+    get('#reviews-tab').scrollIntoView();
+  };
+  document
+    .querySelectorAll('.product-meta a[href="#"]')
+    .forEach(
+      (link, index) =>
+        (link.href = index ? 'products.html?q=iPhone' : 'products.html?category=electronics')
+    );
+  for (const card of document.querySelectorAll('.product-card')) {
+    const link = card.querySelector('.card-title a');
+    const label = link.textContent.trim();
+    const amount = priceOf(card.querySelector('.h5'));
+    const button = card.querySelector('button');
+    button.onclick = () => addProduct(label, amount);
+    link.onclick = (event) => {
+      event.preventDefault();
+      const { body, footer, close } = dialog(label);
+      body.append(elImage(card.querySelector('img')), el('h5', 'text-primary mt-2', money(amount)));
+      const action = button.cloneNode(true);
+      action.onclick = () => {
+        button.click();
+        close();
+      };
+      footer.append(action);
+    };
   }
-
-  // Handle wishlist
-  const wishlistBtn = document.querySelector('.btn-outline-secondary.btn-lg');
-  if (wishlistBtn) {
-    wishlistBtn.addEventListener('click', toggleWishlist);
-  }
-
-  // Handle review form submission
-  const reviewForm = document.getElementById('reviewForm');
-  if (reviewForm) {
-    reviewForm.addEventListener('submit', handleReviewSubmit);
-  }
-
-  // Storage option price updates
-  const storageOptions = document.querySelectorAll('input[name="storage"]');
-  storageOptions.forEach((option) => {
-    option.addEventListener('change', updatePrice);
-  });
-
-  // Initialize product image zoom (optional enhancement)
-  initializeImageZoom();
+  cartLink();
+  reviews();
+}
+function elImage(source) {
+  const img = source.cloneNode(true);
+  img.removeAttribute('id');
+  img.className = 'img-fluid w-100';
+  return img;
 }
 
-// Initialize star rating
-function initializeStarRating() {
-  const stars = document.querySelectorAll('.star-rating i');
-  let selectedRating = 0;
-
-  stars.forEach((star) => {
-    star.addEventListener('click', function () {
-      selectedRating = parseInt(this.getAttribute('data-rating'));
-      updateStarDisplay(selectedRating);
+function reviews() {
+  const list = get('.reviews-list');
+  const form = get('#reviewForm');
+  const stars = [...form.querySelectorAll('[data-rating]')];
+  let rating = 0;
+  function rate(value) {
+    rating = value;
+    stars.forEach((star, i) => {
+      star.className = `${i < rating ? 'fas text-warning' : 'far'} fa-star`;
+      star.setAttribute('aria-pressed', String(i < rating));
     });
-
-    star.addEventListener('mouseenter', function () {
-      const rating = parseInt(this.getAttribute('data-rating'));
-      updateStarDisplay(rating);
-    });
-  });
-
-  document.querySelector('.star-rating').addEventListener('mouseleave', () => {
-    updateStarDisplay(selectedRating);
-  });
-
-  function updateStarDisplay(rating) {
-    stars.forEach((star, index) => {
-      if (index < rating) {
-        star.classList.remove('far');
-        star.classList.add('fas', 'text-warning');
-      } else {
-        star.classList.remove('fas', 'text-warning');
-        star.classList.add('far');
+  }
+  stars.forEach((star, i) => {
+    star.tabIndex = 0;
+    star.setAttribute('role', 'button');
+    star.setAttribute('aria-label', `${i + 1} / 5`);
+    star.onclick = () => rate(i + 1);
+    star.onkeydown = (event) => {
+      if (['Enter', ' '].includes(event.key)) {
+        event.preventDefault();
+        star.click();
       }
-    });
-  }
-}
-
-// Handle add to cart
-function handleAddToCart() {
-  const productName = document.querySelector('.product-info h1').textContent;
-  const quantity = document.getElementById('quantity').value;
-  const color = document.querySelector('input[name="color"]:checked').nextElementSibling
-    .textContent;
-  const storage = document.querySelector('input[name="storage"]:checked').nextElementSibling
-    .textContent;
-
-  const cartItem = {
-    name: productName,
-    quantity,
-    color,
-    storage,
-    price: getCurrentPrice()
-  };
-
-  // In real app, would add to cart state/backend
-  logger.info('Adding to cart:', cartItem);
-
-  showToast(`${productName} added to cart!`, 'success');
-  updateCartCounter();
-}
-
-// Handle buy now
-function handleBuyNow() {
-  const productName = document.querySelector('.product-info h1').textContent;
-
-  // In real app, would redirect to checkout with product
-  logger.info('Buy now:', productName);
-
-  // For demo, just show notification
-  showToast('Redirecting to checkout...', 'info');
-
-  // Simulate redirect
-  setTimeout(() => {
-    window.location.href = '/pages/ecommerce/checkout.html';
-  }, 1500);
-}
-
-// Toggle wishlist
-function toggleWishlist(e) {
-  const btn = e.currentTarget;
-  const icon = btn.querySelector('i');
-  const productName = document.querySelector('.product-info h1').textContent;
-
-  if (icon.classList.contains('far')) {
-    icon.classList.remove('far');
-    icon.classList.add('fas', 'text-danger');
-    showToast(`${productName} added to wishlist!`, 'success');
-  } else {
-    icon.classList.remove('fas', 'text-danger');
-    icon.classList.add('far');
-    showToast(`${productName} removed from wishlist!`, 'info');
-  }
-}
-
-// Handle review submission
-function handleReviewSubmit(e) {
-  e.preventDefault();
-
-  const rating = document.querySelectorAll('.star-rating .fas').length;
-  const title = document.getElementById('reviewTitle').value;
-  const text = document.getElementById('reviewText').value;
-  const name = document.getElementById('reviewName').value;
-  const email = document.getElementById('reviewEmail').value;
-
-  if (rating === 0) {
-    showToast('Please select a rating', 'warning');
-    return;
-  }
-
-  const review = {
-    rating,
-    title,
-    text,
-    name,
-    email,
-    date: new Date().toISOString()
-  };
-
-  // In real app, would submit to backend
-  logger.info('Submitting review:', review);
-
-  // Close modal
-  const modal = bootstrap.Modal.getInstance(document.getElementById('reviewModal'));
-  modal.hide();
-
-  // Reset form
-  e.target.reset();
-  document.querySelectorAll('.star-rating i').forEach((star) => {
-    star.classList.remove('fas', 'text-warning');
-    star.classList.add('far');
+    };
   });
-
-  showToast('Thank you for your review!', 'success');
-}
-
-// Update price based on storage selection
-function updatePrice() {
-  const basePrice = 1199;
-  const storagePrices = {
-    '256GB': 0,
-    '512GB': 200,
-    '1TB': 600
-  };
-
-  const selectedStorage = document.querySelector('input[name="storage"]:checked').nextElementSibling
-    .textContent;
-  const newPrice = basePrice + (storagePrices[selectedStorage] || 0);
-
-  document.querySelector('.price h3').textContent = `$${newPrice.toFixed(2)}`;
-}
-
-// Get current price
-function getCurrentPrice() {
-  return document.querySelector('.price h3').textContent;
-}
-
-// Initialize image zoom (basic implementation)
-function initializeImageZoom() {
-  const mainImage = document.getElementById('mainImage');
-  if (!mainImage) return;
-
-  mainImage.addEventListener('mouseenter', function () {
-    this.style.cursor = 'zoom-in';
-  });
-
-  mainImage.addEventListener('click', () => {
-    // In real app, would open lightbox or zoom modal
-    logger.info('Image zoom clicked');
-  });
-}
-
-// Update cart counter
-function updateCartCounter() {
-  const cartCounter = document.querySelector('.cart-counter');
-  if (cartCounter) {
-    const currentCount = parseInt(cartCounter.textContent) || 0;
-    cartCounter.textContent = currentCount + 1;
+  rate(0);
+  const entries = read('reviews').filter(
+    (r) => r && Number.isInteger(r.rating) && r.rating > 0 && r.rating <= 5
+  );
+  function insert(review) {
+    const item = el('div', 'review-item border-bottom pb-3 mb-3 text-break');
+    item.translate = false;
+    item.append(
+      el('strong', '', review.name),
+      el('div', 'text-warning', '★'.repeat(review.rating)),
+      el('h6', 'my-1', review.title),
+      el('p', 'mb-0', review.text)
+    );
+    list.prepend(item);
   }
+  function update() {
+    paginate([...list.children], get('#reviews .pagination'), 2);
+    for (const node of document.querySelectorAll('a[href="#reviews"], #reviews-tab'))
+      node.textContent = node.textContent.replace(/\d+/, String(125 + entries.length));
+  }
+  entries.forEach(insert);
+  update();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (!rating) {
+      showToast(t('Select a rating', 'Elige una valoración', 'اختر التقييم'), 'warning');
+      stars[0].focus();
+      return;
+    }
+    const entry = {
+      rating,
+      name: get('#reviewName').value,
+      title: get('#reviewTitle').value,
+      text: get('#reviewText').value
+    };
+    if (!save('reviews', [...entries, entry])) return;
+    entries.push(entry);
+    insert(entry);
+    update();
+    Modal.getInstance(get('#reviewModal'))?.hide();
+    form.reset();
+    rate(0);
+    get('#reviews-tab').click();
+    list.scrollIntoView({ block: 'nearest' });
+  };
 }
-
-// Initialize on DOM ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeProductSingle);
-} else {
-  initializeProductSingle();
-}
+initializeProductSingle();
