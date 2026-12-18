@@ -493,25 +493,25 @@
                                     <label class="form-label fw-bold">Social Media Platforms</label>
                                     <div class="platform-filter">
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="facebook" checked>
+                                            <input class="form-check-input" type="checkbox" id="facebook">
                                             <label class="form-check-label" for="facebook">
                                                 <i class="fab fa-facebook text-primary me-1"></i> Facebook
                                             </label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="instagram" checked>
+                                            <input class="form-check-input" type="checkbox" id="instagram">
                                             <label class="form-check-label" for="instagram">
                                                 <i class="fab fa-instagram text-danger me-1"></i> Instagram
                                             </label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="twitter" checked>
+                                            <input class="form-check-input" type="checkbox" id="twitter">
                                             <label class="form-check-label" for="twitter">
                                                 <i class="fab fa-x-twitter text-dark me-1"></i> X (Twitter)
                                             </label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="youtube" checked>
+                                            <input class="form-check-input" type="checkbox" id="youtube">
                                             <label class="form-check-label" for="youtube">
                                                 <i class="fab fa-youtube text-danger me-1"></i> YouTube
                                             </label>
@@ -540,11 +540,11 @@
                                             <label class="form-check-label" for="business">Business</label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="lifestyle" checked>
+                                            <input class="form-check-input" type="checkbox" id="lifestyle">
                                             <label class="form-check-label" for="lifestyle">Lifestyle</label>
                                         </div>
                                         <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" id="fitness" checked>
+                                            <input class="form-check-input" type="checkbox" id="fitness">
                                             <label class="form-check-label" for="fitness">Fitness</label>
                                         </div>
                                         <div class="form-check">
@@ -592,8 +592,8 @@
 
                                 <!-- Apply/Reset Buttons -->
                                 <div class="d-grid gap-2">
-                                    <button type="button" class="btn btn-primary" onclick="applyFilters()">Apply Filters</button>
-                                    <button type="button" class="btn btn-outline-secondary" onclick="resetFilters()">Reset</button>
+                                    <button type="button" class="btn btn-primary" data-apply>Apply Filters</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-reset>Reset</button>
                                 </div>
                             </div>
                         </div>
@@ -610,32 +610,5 @@
 <!-- Page Specific Scripts -->
 <script type="module" src="/js/pages/influencer-finder.js"></script>
 
-<script>
-// Quick inline scripts for demonstration
-function applyFilters() {
-    // Apply filters logic
-    console.log('Applying filters...');
-}
 
-function resetFilters() {
-    // Reset all filters
-    document.getElementById('sortBy').value = 'followers';
-    document.getElementById('ratingAll').checked = true;
-    document.getElementById('ageRange').value = '';
-    document.getElementById('followerRange').value = '';
-
-    // Reset checkboxes
-    document.querySelectorAll('.form-check-input[type="checkbox"]').forEach(cb => {
-        cb.checked = ['facebook', 'instagram', 'twitter', 'youtube', 'lifestyle', 'fitness'].includes(cb.id);
-    });
-}
-
-// Initialize tooltips
-document.addEventListener('DOMContentLoaded', function() {
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
-</script>
 {{/inline}}

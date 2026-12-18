@@ -1,102 +1,158 @@
-import { logger } from '../utils/logger.js';
-import { showToast } from '../utils/toast.js';
-import { setLoading, resetLoading } from '../utils/button-loading.js';
-
-// Checkout Page functionality
+import { read, save, t, el } from '../utils/demo.js';
+import { cart, money, priceOf } from './cart.js';
+const byId = (id) => document.getElementById(id);
 export function initializeCheckout() {
-  // Form validation
-  initializeFormValidation();
-
-  // Payment method handling
-  handlePaymentMethodChange();
-
-  // Promo code
-  handlePromoCode();
-
-  // Card number formatting
-  initializeCardFormatting();
-
-  // Checkout steps
-  initializeCheckoutSteps();
-}
-
-// Initialize form validation
-function initializeFormValidation() {
-  const forms = document.querySelectorAll('form');
-
-  forms.forEach((form) => {
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (form.checkValidity()) {
-        // Process form
-        logger.info('Form is valid');
-      }
-
-      form.classList.add('was-validated');
-    });
-  });
-}
-
-// Handle payment method changes
-function handlePaymentMethodChange() {
-  const paymentRadios = document.querySelectorAll('input[name="paymentMethod"]');
-
-  paymentRadios.forEach((radio) => {
-    radio.addEventListener('change', function () {
-      // Hide all payment forms
-      document.getElementById('creditCardForm').style.display = 'none';
-      document.getElementById('paypalForm').style.display = 'none';
-      document.getElementById('applePayForm').style.display = 'none';
-
-      // Show selected payment form
-      switch (this.id) {
-        case 'creditCard':
-          document.getElementById('creditCardForm').style.display = 'block';
-          break;
-        case 'paypal':
-          document.getElementById('paypalForm').style.display = 'block';
-          break;
-        case 'applePay':
-          document.getElementById('applePayForm').style.display = 'block';
-          break;
-      }
-    });
-  });
-}
-
-// Handle promo code
-function handlePromoCode() {
-  const promoButton = document.querySelector('#promoCode + button');
-  if (promoButton) {
-    promoButton.addEventListener('click', () => {
-      const promoCode = document.getElementById('promoCode').value;
-
-      if (promoCode) {
-        // Simulate promo code validation
-        if (promoCode.toUpperCase() === 'SAVE10') {
-          applyDiscount(10);
-          showToast('Promo code applied! 10% discount', 'success');
-        } else {
-          showToast('Invalid promo code', 'error');
-        }
-      }
-    });
+  const steps = [...document.querySelectorAll('.checkout-steps .step')];
+  const shipping = byId('firstName').closest('.card-body');
+  const same = byId('sameAddress');
+  const billing = el('input', 'form-control mt-2');
+  billing.placeholder = t('Billing address', 'Dirección de facturación', 'عنوان الفاتورة');
+  billing.setAttribute('aria-label', billing.placeholder);
+  billing.hidden = true;
+  same.parentElement.after(billing);
+  same.onchange = () => {
+    billing.hidden = same.checked;
+    billing.required = !same.checked;
+  };
+  const saved = read('country')[0];
+  const remember = byId('saveInfo');
+  if (saved) {
+    byId('country').value = saved;
+    remember.checked = true;
   }
+  remember.onchange = () => {
+    if (!remember.checked) save('country', []);
+  };
+  const method = () => document.querySelector('[name=paymentMethod]:checked').id;
+  for (const radio of document.querySelectorAll('[name=paymentMethod]')) {
+    radio.onchange = () => {
+      for (const id of ['creditCard', 'paypal', 'applePay'])
+        byId(`${id}Form`).style.display = id === method() ? '' : 'none';
+      steps[2].classList.add('active');
+    };
+  }
+  const list = document.querySelector('.order-items');
+  const template = list.firstElementChild.cloneNode(true);
+  const samples = [...list.children].map((node) => ({
+    name: node.querySelector('h6').textContent,
+    variant: node.querySelector('small').textContent,
+    price: priceOf(node.lastElementChild),
+    quantity: 1,
+    image: node.querySelector('img').src
+  }));
+  let items = cart(samples);
+  const totals = document.querySelector('.order-totals');
+  const amounts = totals.querySelectorAll(':scope > div > :last-child');
+  const promo = byId('promoCode');
+  const apply = promo.nextElementSibling;
+  const notice = el('div', 'small mt-1');
+  notice.setAttribute('role', 'status');
+  promo.parentElement.after(notice);
+  let discount = false;
+  const finish = byId('completeOrder');
+  function render() {
+    list.replaceChildren();
+    items.forEach((item, index) => {
+      const row = template.cloneNode(true);
+      const img = row.querySelector('img');
+      if (samples.some((sample) => sample.image === item.image)) img.src = item.image;
+      else img.remove();
+      row.querySelector('h6').textContent = item.name;
+      row.querySelector('small').textContent = item.variant || '';
+      const qty = row.querySelector('.small');
+      qty.textContent = `× ${item.quantity}`;
+      const remove = el(
+        'button',
+        'btn btn-link btn-sm text-danger p-0 ms-2',
+        t('Remove', 'Quitar', 'إزالة')
+      );
+      remove.onclick = () => {
+        const next = items.filter((_, i) => i !== index);
+        if (save('cart', next)) {
+          items = next;
+          render();
+        }
+      };
+      qty.append(remove);
+      row.classList.add('text-break', 'flex-wrap');
+      row.lastElementChild.textContent = money(item.price * item.quantity);
+      list.append(row);
+    });
+    const cents = items.reduce(
+      (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+      0
+    );
+    const subtotal = discount ? Math.round(cents * 0.9) : cents;
+    const delivery = items.length ? 1500 : 0,
+      tax = Math.round(subtotal * 0.09);
+    [subtotal, delivery, tax, subtotal + delivery + tax].forEach(
+      (value, i) => (amounts[i].textContent = money(value / 100))
+    );
+    finish.disabled = apply.disabled = !items.length;
+    if (!items.length) {
+      const back = el(
+        'a',
+        '',
+        t(
+          'Empty cart · Browse products',
+          'Carrito vacío · Ver productos',
+          'السلة فارغة · تصفح المنتجات'
+        )
+      );
+      back.href = 'products.html';
+      list.append(back);
+    }
+  }
+  apply.onclick = () => {
+    discount = promo.value.trim().toUpperCase() === 'SAVE10';
+    notice.textContent = discount
+      ? t('10% off subtotal', '10% de descuento', 'خصم 10٪')
+      : t('Invalid code', 'Código no válido', 'رمز غير صالح');
+    render();
+  };
+  promo.onkeydown = (event) => {
+    if (event.key === 'Enter') apply.click();
+  };
+  promo.oninput = () => {
+    notice.textContent = '';
+    if (discount) {
+      discount = false;
+      render();
+    }
+  };
+  function complete() {
+    if (!items.length) return;
+    const fields = [...shipping.querySelectorAll('input,select')];
+    if (method() === 'creditCard') fields.push(...byId('creditCardForm').querySelectorAll('input'));
+    if (!fields.every((field) => field.reportValidity())) return;
+    if (remember.checked && !save('country', [byId('country').value])) return;
+    if (!save('cart', [])) return;
+    steps.forEach((step) => step.classList.add('active'));
+    const summary = finish.closest('.card');
+    summary.querySelector('.card-header h5').textContent = t(
+      'Demo receipt · No charge',
+      'Recibo de prueba · Sin cargo',
+      'إيصال تجريبي · دون رسوم'
+    );
+    summary.querySelectorAll('button').forEach((button) => button.remove());
+    promo.closest('.mb-3').remove();
+    shipping.closest('.card').parentElement.remove();
+    summary.parentElement.className = 'col-lg-6 mx-auto';
+    const more = el(
+      'a',
+      'btn btn-primary w-100',
+      t('Browse products', 'Ver productos', 'تصفح المنتجات')
+    );
+    more.href = 'products.html';
+    totals.after(more);
+    more.focus();
+  }
+  finish.onclick = complete;
+  for (const button of document.querySelectorAll('#paypalForm button,#applePayForm button'))
+    button.onclick = complete;
+  initializeCardFormatting();
+  render();
 }
-
-// Apply discount
-function applyDiscount(percentage) {
-  const subtotal = 1648.0;
-  const discount = subtotal * (percentage / 100);
-  const _newTotal = subtotal - discount + 15.0 + 149.67; // Including shipping and tax
-
-  // Update UI (in real app, would recalculate properly)
-  logger.info(`Applied ${percentage}% discount: -$${discount.toFixed(2)}`);
-}
-
-// Initialize card number formatting
 function initializeCardFormatting() {
   const cardNumberInput = document.getElementById('cardNumber');
   const expiryInput = document.getElementById('expiry');
@@ -151,64 +207,4 @@ function detectCardType(number) {
     document.querySelector('.fa-cc-amex').style.opacity = '1';
   }
 }
-
-// Initialize checkout steps
-function initializeCheckoutSteps() {
-  const steps = document.querySelectorAll('.step');
-  const currentStep = 1; // Starting at shipping
-
-  // Add click handlers for completed steps
-  steps.forEach((step, index) => {
-    if (step.classList.contains('active') && index < currentStep) {
-      step.style.cursor = 'pointer';
-      step.addEventListener('click', () => {
-        goToStep(index);
-      });
-    }
-  });
-}
-
-// Go to specific step
-function goToStep(stepIndex) {
-  logger.info('Going to step:', stepIndex);
-  // In real app, would handle step navigation
-}
-
-// Complete order — bound to checkout button via event delegation instead of global
-function completeOrder(event) {
-  const shippingForm = document.getElementById('shippingForm');
-  const isValid = shippingForm.checkValidity();
-
-  if (!isValid) {
-    shippingForm.classList.add('was-validated');
-    showToast('Please fill in all required fields', 'error');
-    return;
-  }
-
-  const button = event ? event.target : document.querySelector('.btn-checkout');
-  setLoading(button, 'Processing...');
-
-  setTimeout(() => {
-    resetLoading(button);
-    showToast('Order completed successfully!', 'success');
-
-    setTimeout(() => {
-      window.location.href = '/';
-    }, 2000);
-  }, 2000);
-}
-
-// Bind completeOrder via event delegation
-document.addEventListener('click', (e) => {
-  if (e.target.closest('.btn-checkout') || e.target.closest('[onclick*="completeOrder"]')) {
-    e.preventDefault();
-    completeOrder(e);
-  }
-});
-
-// Initialize on DOM ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeCheckout);
-} else {
-  initializeCheckout();
-}
+initializeCheckout();

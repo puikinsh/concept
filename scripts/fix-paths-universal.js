@@ -77,9 +77,9 @@ function updatePathsInFile(filePath, rootDir) {
   });
   
   // Update /index.html to relative path
-  updatedContent = updatedContent.replace(/href="\/index\.html"/g, () => {
+  updatedContent = updatedContent.replace(/href="\/index\.html([#?][^"]*)?"/g, (_, suffix = '') => {
     const prefix = fileDepth > 0 ? '../'.repeat(fileDepth) : '';
-    return `href="${prefix}index.html"`;
+    return `href="${prefix}index.html${suffix}"`;
   });
 
   // Update special paths like /pages/email/compose.html

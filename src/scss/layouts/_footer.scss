@@ -2,9 +2,7 @@
 .footer {
   background-color: #fff;
   padding: 20px 0;
-  position: absolute;
-  bottom: 0;
-  width: 100%;
+  // Follow the dashboard wrapper's width, including its responsive sidebar inset.
   border-top: 1px solid $gray-200;
   font-size: 0.875rem;
   color: $gray-600;

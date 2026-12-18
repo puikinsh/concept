@@ -5,12 +5,52 @@ import { resolve } from 'path';
 const rootDir = import.meta.dirname;
 import handlebars from 'vite-plugin-handlebars';
 
+// Include standalone pages too. Resolve relative production URLs from each
+// HTML entry, including nested pages, and keep public assets unbundled.
+function nativePreferences() {
+  let base;
+  return {
+    name: 'native-preferences',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { path }) {
+        const depth = path.split('/').filter(Boolean).length - 1;
+        const prefix = base === './' || !base ? '../'.repeat(Math.max(0, depth)) || './' : base;
+        const ui = prefix + 'native-ui/';
+        const start = `\n<script src="${ui}prefs.js"></script>
+<script>
+  (function () {
+    const root = document.documentElement;
+    function apply() {
+      const mode = root.dataset.legacyTheme;
+      if (mode && root.dataset.bsTheme !== mode) root.dataset.bsTheme = mode;
+    }
+    apply();
+    window.addEventListener('legacychange', apply);
+  })();
+</script>`;
+        const end = `<link rel="stylesheet" href="${ui}base.css">
+<link rel="stylesheet" href="${ui}template.css">
+<script src="${ui}labels.js" defer></script>
+<script src="${ui}page.js" defer></script>`;
+        return html
+          .replace(/<head\b[^>]*>(?:\s*<meta\s+charset=[^>]+>)?/i, (match) => match + start)
+          .replace(/<\/head>/i, end + '\n</head>');
+      }
+    }
+  };
+}
+
 export default defineConfig({
   root: 'src',
   base: './',
   publicDir: '../public',
 
   plugins: [
+    nativePreferences(),
     handlebars({
       partialDirectory: resolve(rootDir, 'src/partials'),
       helpers: {

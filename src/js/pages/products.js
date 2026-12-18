@@ -1,248 +1,198 @@
-// Import Bootstrap
-import * as bootstrap from 'bootstrap';
-import { logger } from '../utils/logger.js';
+import { Modal, Tooltip } from 'bootstrap';
 import { showToast } from '../utils/toast.js';
+import { read, save, t, el, dialog, paginate } from '../utils/demo.js';
+import { addProduct, cartLink, money, priceOf, wishlist } from './cart.js';
 
-// E-commerce Products Page functionality
-export function initializeProducts() {
-  // Initialize tooltips
-  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-  tooltipTriggerList.map((tooltipTriggerEl) => {
-    return new bootstrap.Tooltip(tooltipTriggerEl);
+const byId = (id) => document.getElementById(id);
+function describe(card) {
+  return {
+    name: card.querySelector('.card-title').textContent.trim(),
+    description: card.querySelector('p').textContent.trim(),
+    price: priceOf(card.querySelector('.h5')),
+    category: 'electronics',
+    rating:
+      card.querySelectorAll('.fas.fa-star').length +
+      (card.querySelector('.fa-star-half-alt') ? 0.5 : 0),
+    stock: card.querySelector('.card-footer button').disabled ? 0 : 999
+  };
+}
+
+function connect(card, product) {
+  const { name, price, stock, description, sku } = product;
+  card
+    .querySelectorAll('[data-bs-toggle=tooltip]')
+    .forEach((node) => Tooltip.getOrCreateInstance(node));
+  const buy = card.querySelector('.card-footer button');
+  buy.disabled = !stock;
+  buy.onclick = () => addProduct(name, price, 1, sku || '', stock);
+  wishlist(card.querySelector('.fa-heart').closest('button'), name);
+  function view() {
+    const { body, footer, close } = dialog(name);
+    const img = card.querySelector('img');
+    if (!img.hidden) body.append(img.cloneNode(true));
+    body.append(
+      el('p', 'my-3 text-break', description),
+      el('strong', 'text-primary', money(price))
+    );
+    if (sku) body.append(el('div', 'text-break', `${sku} · ${stock}`));
+    const action = buy.cloneNode(true);
+    action.onclick = () => {
+      buy.click();
+      close();
+    };
+    footer.append(action);
+  }
+  card.querySelector('.fa-eye').closest('button').onclick = view;
+  card.querySelector('.card-title a').onclick = (event) => {
+    if (sku || !name.includes('iPhone')) {
+      event.preventDefault();
+      view();
+    }
+  };
+}
+function customCard(template, item) {
+  const col = template.cloneNode(true);
+  const title = col.querySelector('.card-title a');
+  title.textContent = item.name;
+  title.classList.add('text-break');
+  title.translate = false;
+  col.querySelector('.card-header .badge')?.remove();
+  const img = col.querySelector('img');
+  img.removeAttribute('src');
+  img.hidden = !/^data:image\/(jpeg|png|webp);base64,/.test(item.image);
+  if (!img.hidden) img.src = item.image;
+  img.alt = item.name;
+  col.querySelector('.card-title + div').textContent = item.sku;
+  const desc = col.querySelector('p');
+  desc.translate = false;
+  desc.textContent = item.description;
+  desc.classList.add('text-break');
+  col.querySelector('.h5').textContent = money(item.price);
+  col.querySelector('.text-decoration-line-through')?.remove();
+  const badge = col.querySelector('.card-body .badge');
+  badge.textContent = item.stock
+    ? t('In Stock', 'En stock', 'متوفر')
+    : t('Out of Stock', 'Agotado', 'نفد المخزون');
+  badge.classList.toggle('bg-success', !!item.stock);
+  badge.classList.toggle('bg-danger', !item.stock);
+  return col;
+}
+async function imageData(file) {
+  if (!file) return '';
+  if (file.size > 500000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
+    throw new Error('Invalid image');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
+}
 
-  // Product search functionality
-  const searchInput = document.getElementById('productSearch');
-  if (searchInput) {
-    searchInput.addEventListener(
-      'keyup',
-      debounce((e) => {
-        const searchTerm = e.target.value.toLowerCase();
-        filterProducts(searchTerm);
-      }, 300)
+export function initializeProducts() {
+  const cards = [...document.querySelectorAll('.product-card')];
+  const grid = cards[0].parentElement.parentElement;
+  const template = cards[0].parentElement.cloneNode(true);
+  const entries = cards.map((card) => ({ col: card.parentElement, item: describe(card) }));
+  const stored = read('products').filter(
+    (p) => p && typeof p.name === 'string' && Number.isFinite(p.price)
+  );
+  for (const item of stored) entries.unshift({ col: customCard(template, item), item });
+  for (const entry of entries) connect(entry.col.querySelector('.product-card'), entry.item);
+  const search = byId('productSearch'),
+    category = byId('categoryFilter'),
+    price = byId('priceFilter'),
+    order = byId('sortBy');
+  const params = new URLSearchParams(location.search);
+  search.value = params.get('q') || '';
+  category.value = params.get('category') || '';
+  function render() {
+    const [min, max] = price.value.split(/[-+]/).map(Number);
+    const query = search.value.trim().toLowerCase();
+    const shown = entries.filter(
+      ({ item }) =>
+        (!category.value || item.category === category.value) &&
+        (!price.value || (item.price >= min && (!max || item.price < max))) &&
+        [item.name, item.description, item.sku].join(' ').toLowerCase().includes(query)
+    );
+    const compare = {
+      'price-low': (a, b) => a.price - b.price,
+      'price-high': (a, b) => b.price - a.price,
+      rating: (a, b) => b.rating - a.rating,
+      newest: (a, b) => (b.created || 0) - (a.created || 0)
+    };
+    if (compare[order.value]) shown.sort((a, b) => compare[order.value](a.item, b.item));
+    const cols = shown.map((entry) => entry.col);
+    grid.replaceChildren(...cols);
+    paginate(cols, document.querySelector('.pagination'), 4);
+  }
+  search.oninput = render;
+  search.nextElementSibling.onclick = render;
+  category.onchange = price.onchange = order.onchange = render;
+  function totals() {
+    const unavailable = stored.filter((item) => !item.stock).length;
+    const counters = document.querySelectorAll('.card-body .d-inline-block h2');
+    [2386 + stored.length, 1953 + stored.length - unavailable, 147 + unavailable].forEach(
+      (value, i) => {
+        if (counters[i]) counters[i].textContent = value.toLocaleString();
+      }
     );
   }
-
-  // Category filter
-  const categoryFilter = document.getElementById('categoryFilter');
-  if (categoryFilter) {
-    categoryFilter.addEventListener('change', () => {
-      applyFilters();
-    });
-  }
-
-  // Sort functionality
-  const sortBy = document.getElementById('sortBy');
-  if (sortBy) {
-    sortBy.addEventListener('change', function () {
-      sortProducts(this.value);
-    });
-  }
-
-  // Add to cart buttons
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.btn-primary') && e.target.textContent.includes('Add to Cart')) {
-      e.preventDefault();
-      const productCard = e.target.closest('.product-card');
-      const productName = productCard.querySelector('.card-title a').textContent;
-      addToCart(productName);
-    }
-  });
-
-  // Wishlist buttons
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.product-actions .btn')) {
-      const btn = e.target.closest('.btn');
-      if (btn.querySelector('.fa-heart')) {
-        e.preventDefault();
-        toggleWishlist(btn);
-      }
-    }
-  });
-
-  // Add product form
-  const addProductForm = document.getElementById('addProductForm');
-  if (addProductForm) {
-    addProductForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      handleAddProduct();
-    });
-  }
-
-  // Quick view functionality
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.product-actions .btn')) {
-      const btn = e.target.closest('.btn');
-      if (btn.querySelector('.fa-eye')) {
-        e.preventDefault();
-        const productCard = btn.closest('.product-card');
-        showQuickView(productCard);
-      }
-    }
-  });
-}
-
-// Debounce helper
-function debounce(func, wait) {
-  let timeout;
-  return function executedFunction(...args) {
-    const later = () => {
-      clearTimeout(timeout);
-      func(...args);
+  cartLink();
+  totals();
+  render();
+  const form = byId('addProductForm');
+  const sku = byId('productSKU');
+  sku.oninput = () => sku.setCustomValidity('');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const item = {
+      sku: sku.value.trim(),
+      name: byId('productName').value.trim(),
+      price: byId('productPrice').valueAsNumber,
+      description: byId('productDescription').value.trim(),
+      stock: byId('productStock').valueAsNumber,
+      category: byId('productCategory').value,
+      rating: 0,
+      created: Date.now()
     };
-    clearTimeout(timeout);
-    timeout = setTimeout(later, wait);
+    if (!item.sku || stored.some((existing) => existing.sku === item.sku)) {
+      sku.setCustomValidity(t('Use a unique SKU', 'Usa un SKU único', 'استخدم رمزًا فريدًا'));
+      sku.reportValidity();
+      return;
+    }
+    if (!item.name || !item.description) {
+      showToast(
+        t('Enter a name and description', 'Introduce nombre y descripción', 'أدخل الاسم والوصف'),
+        'warning'
+      );
+      return;
+    }
+    try {
+      item.image = await imageData(byId('productImage').files[0]);
+    } catch {
+      showToast(
+        t(
+          'Use a PNG, JPEG or WebP under 500 KB',
+          'Usa PNG, JPEG o WebP de menos de 500 KB',
+          'اختر PNG أو JPEG أو WebP أقل من 500 كيلوبايت'
+        ),
+        'warning'
+      );
+      return;
+    }
+    if (!save('products', [...stored, item])) return;
+    stored.push(item);
+    const col = customCard(template, item);
+    connect(col.querySelector('.product-card'), item);
+    entries.unshift({ col, item });
+    category.value = price.value = search.value = '';
+    order.value = 'featured';
+    totals();
+    render();
+    form.reset();
+    Modal.getInstance(byId('addProductModal'))?.hide();
+    col.scrollIntoView({ block: 'nearest' });
   };
 }
-
-// Filter products by search term
-function filterProducts(searchTerm) {
-  const productCards = document.querySelectorAll('.product-card');
-  productCards.forEach((card) => {
-    const productName = card.querySelector('.card-title').textContent.toLowerCase();
-    const productDescription = card.querySelector('.text-muted.small').textContent.toLowerCase();
-
-    if (productName.includes(searchTerm) || productDescription.includes(searchTerm)) {
-      card.parentElement.style.display = '';
-    } else {
-      card.parentElement.style.display = 'none';
-    }
-  });
-}
-
-// Apply all filters
-function applyFilters() {
-  const category = document.getElementById('categoryFilter').value;
-  const searchTerm = document.getElementById('productSearch').value.toLowerCase();
-
-  const productCards = document.querySelectorAll('.product-card');
-  productCards.forEach((card) => {
-    let show = true;
-
-    // Apply search filter
-    if (searchTerm) {
-      const productName = card.querySelector('.card-title').textContent.toLowerCase();
-      const productDescription = card.querySelector('.text-muted.small').textContent.toLowerCase();
-      show = productName.includes(searchTerm) || productDescription.includes(searchTerm);
-    }
-
-    // Apply category filter (would need data attributes on cards in real implementation)
-    if (category && show) {
-      // In a real app, you'd check the product's category
-      // For demo purposes, we'll just show all for now
-    }
-
-    card.parentElement.style.display = show ? '' : 'none';
-  });
-}
-
-// Sort products
-function sortProducts(sortType) {
-  const container = document.querySelector('.row').parentElement;
-  const productCols = Array.from(container.querySelectorAll('.col-xl-3.col-lg-4'));
-
-  productCols.sort((a, b) => {
-    const priceA = parseFloat(a.querySelector('.h5.text-primary').textContent.replace('$', ''));
-    const priceB = parseFloat(b.querySelector('.h5.text-primary').textContent.replace('$', ''));
-    const nameA = a.querySelector('.card-title a').textContent;
-    const nameB = b.querySelector('.card-title a').textContent;
-
-    switch (sortType) {
-      case 'price-low':
-        return priceA - priceB;
-      case 'price-high':
-        return priceB - priceA;
-      case 'newest':
-        // In real app, would sort by date
-        return 0;
-      case 'rating':
-        // In real app, would sort by rating
-        return 0;
-      default:
-        return nameA.localeCompare(nameB);
-    }
-  });
-
-  // Re-append sorted elements
-  productCols.forEach((col) => container.appendChild(col));
-}
-
-// Add to cart
-function addToCart(productName) {
-  showToast(`${productName} added to cart!`, 'success', 3000);
-  updateCartCounter();
-}
-
-// Toggle wishlist
-function toggleWishlist(btn) {
-  const icon = btn.querySelector('i');
-  const productCard = btn.closest('.product-card');
-  const productName = productCard.querySelector('.card-title a').textContent;
-
-  if (icon.classList.contains('far')) {
-    // Add to wishlist
-    icon.classList.remove('far');
-    icon.classList.add('fas', 'text-danger');
-    showToast(`${productName} added to wishlist!`, 'success');
-  } else {
-    // Remove from wishlist
-    icon.classList.remove('fas', 'text-danger');
-    icon.classList.add('far');
-    showToast(`${productName} removed from wishlist!`, 'info');
-  }
-}
-
-// Handle add product
-function handleAddProduct() {
-  const formData = {
-    name: document.getElementById('productName').value,
-    category: document.getElementById('productCategory').value,
-    price: document.getElementById('productPrice').value,
-    stock: document.getElementById('productStock').value,
-    sku: document.getElementById('productSKU').value,
-    description: document.getElementById('productDescription').value
-  };
-
-  // In real app, would send to server
-  logger.info('Adding product:', formData);
-
-  // Close modal
-  const modal = bootstrap.Modal.getInstance(document.getElementById('addProductModal'));
-  if (modal) {
-    modal.hide();
-  }
-
-  // Reset form
-  document.getElementById('addProductForm').reset();
-
-  // Show success message
-  showToast('Product added successfully!', 'success');
-}
-
-// Show quick view
-function showQuickView(productCard) {
-  const productName = productCard.querySelector('.card-title a').textContent;
-  const _price = productCard.querySelector('.h5.text-primary').textContent;
-  const _description = productCard.querySelector('.text-muted.small').textContent;
-
-  // In a real app, this would open a modal with full product details
-  logger.info('Quick view for:', productName);
-  showToast(`Quick view: ${productName}`, 'info');
-}
-
-// Update cart counter
-function updateCartCounter() {
-  // In real app, would update actual cart count
-  const cartCounter = document.querySelector('.cart-counter');
-  if (cartCounter) {
-    const currentCount = parseInt(cartCounter.textContent) || 0;
-    cartCounter.textContent = currentCount + 1;
-  }
-}
-
-// Initialize on DOM ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeProducts);
-} else {
-  initializeProducts();
-}
+initializeProducts();

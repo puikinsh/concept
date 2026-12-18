@@ -1,296 +1,106 @@
-import { logger } from '../utils/logger.js';
-import { showToast } from '../utils/toast.js';
+import { read, save, paginate, t } from '../utils/demo.js';
 
-// Influencer Finder Page functionality
+const get = (selector) => document.querySelector(selector);
+const number = (value) =>
+  parseFloat(value) * (/m$/i.test(value) ? 1000000 : /k$/i.test(value) ? 1000 : 1);
+const matches = (range, value) => {
+  if (!range) return true;
+  const [min, max] = range.split(/[-+]/).map(number);
+  return value >= min && (!max || value <= max);
+};
 export function initializeInfluencerFinder() {
-  // Initialize search functionality
-  initializeSearch();
+  const form = get('.influencer-search-form'),
+    search = form.querySelector('input'),
+    filters = get('.filter-sidebar');
 
-  // Initialize filters
-  initializeFilters();
-
-  // Initialize favorite toggle
-  initializeFavorites();
-
-  // Initialize tooltips
-  initializeTooltips();
-
-  // Initialize social stats animation
-  initializeSocialStats();
-}
-
-// Initialize search functionality
-function initializeSearch() {
-  const searchForm = document.querySelector('.influencer-search-form');
-  if (searchForm) {
-    searchForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      const searchInput = this.querySelector('input[type="search"]');
-      const searchTerm = searchInput.value.trim();
-
-      if (searchTerm) {
-        performSearch(searchTerm);
-      }
-    });
-  }
-}
-
-// Perform search
-function performSearch(searchTerm) {
-  logger.info('Searching for:', searchTerm);
-
-  // Show loading state
-  const influencerCards = document.querySelectorAll('.influencer-card');
-  influencerCards.forEach((card) => {
-    card.style.opacity = '0.5';
-    card.style.pointerEvents = 'none';
-  });
-
-  // Simulate search
-  setTimeout(() => {
-    influencerCards.forEach((card) => {
-      card.style.opacity = '1';
-      card.style.pointerEvents = 'auto';
-    });
-
-    showToast(`Found ${influencerCards.length} influencers matching "${searchTerm}"`, 'success');
-  }, 1000);
-}
-
-// Initialize filters
-function initializeFilters() {
-  // Sort by change
-  const sortBy = document.getElementById('sortBy');
-  if (sortBy) {
-    sortBy.addEventListener('change', function () {
-      applySort(this.value);
-    });
-  }
-
-  // Rating filter
-  const ratingInputs = document.querySelectorAll('input[name="rating"]');
-  ratingInputs.forEach((input) => {
-    input.addEventListener('change', function () {
-      logger.info('Rating filter:', this.value);
-    });
-  });
-
-  // Platform filters
-  const platformCheckboxes = document.querySelectorAll('.platform-filter input[type="checkbox"]');
-  platformCheckboxes.forEach((checkbox) => {
-    checkbox.addEventListener('change', () => {
-      updateFilterCount();
-    });
-  });
-
-  // Category filters
-  const categoryCheckboxes = document.querySelectorAll('.category-filter input[type="checkbox"]');
-  categoryCheckboxes.forEach((checkbox) => {
-    checkbox.addEventListener('change', () => {
-      updateFilterCount();
-    });
-  });
-}
-
-// Apply sorting
-function applySort(sortType) {
-  logger.info('Sorting by:', sortType);
-
-  const container = document.querySelector('.col-xl-9');
-  const cards = Array.from(document.querySelectorAll('.influencer-card'));
-
-  // Sort cards based on type
-  cards.sort((a, b) => {
-    switch (sortType) {
-      case 'followers':
-        return getFollowerCount(b) - getFollowerCount(a);
-      case 'engagement':
-        return Math.random() - 0.5; // Random for demo
-      case 'rating':
-        return getRating(b) - getRating(a);
-      case 'recent':
-        return Math.random() - 0.5; // Random for demo
-      default:
-        return 0;
+  const records = [...document.querySelectorAll('.influencer-card')].map((node, index) => {
+    const name = node.querySelector('h3').textContent.trim();
+    const button = node.querySelector('.influencer-actions button');
+    const key = `favorite.${name}`;
+    function refresh() {
+      const on = read(key, [button.classList.contains('btn-warning')])[0];
+      button.classList.toggle('btn-warning', on);
+      button.classList.toggle('btn-outline-secondary', !on);
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute(
+        'aria-label',
+        on
+          ? t('Remove favorite', 'Quitar favorito', 'إلغاء التفضيل')
+          : t('Add favorite', 'Añadir favorito', 'إضافة للمفضلة')
+      );
+      button.querySelector('i').className = on ? 'fas fa-star' : 'far fa-star';
     }
+    refresh();
+    button.onclick = () => {
+      if (save(key, [button.getAttribute('aria-pressed') !== 'true'])) refresh();
+    };
+    const followers = Array.from(node.querySelectorAll('.social-stat .fw-bold'), (el) =>
+      number(el.textContent)
+    ).reduce((a, b) => a + b, 0);
+    const rating = node.querySelectorAll('.rating-star .fas.fa-star').length;
+    const age = parseInt(node.querySelector('.fa-birthday-cake').parentElement.textContent, 10);
+    const reviews = parseInt(node.querySelector('.rating-star span').textContent, 10);
+    const categories = [...node.querySelectorAll('.influencer-details .badge')].map((b) =>
+      b.textContent.toLowerCase().replace(/\s/g, '')
+    );
+    return {
+      node,
+      followers,
+      rating,
+      age,
+      categories,
+      engagement: reviews / followers,
+      recent: -index
+    };
   });
-
-  // Reorder cards in DOM
-  cards.forEach((card) => {
-    container.appendChild(card);
-  });
-}
-
-// Get follower count from card (simplified)
-function getFollowerCount(card) {
-  const stats = card.querySelectorAll('.social-stat span.fw-bold');
-  let total = 0;
-  stats.forEach((stat) => {
-    const value = stat.textContent;
-    const num = parseFloat(value);
-    const multiplier = value.includes('M') ? 1000000 : value.includes('K') ? 1000 : 1;
-    total += num * multiplier;
-  });
-  return total;
-}
-
-// Get rating from card
-function getRating(card) {
-  const stars = card.querySelectorAll('.rating-star .fas.fa-star');
-  return stars.length;
-}
-
-// Update filter count
-function updateFilterCount() {
-  const activeFilters = document.querySelectorAll(
-    '.filter-sidebar input[type="checkbox"]:checked'
-  ).length;
-  logger.info('Active filters:', activeFilters);
-}
-
-// Initialize favorites
-function initializeFavorites() {
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.btn-outline-secondary') && e.target.closest('.influencer-actions')) {
-      const btn = e.target.closest('.btn-outline-secondary');
-      toggleFavorite(btn);
-    }
-
-    if (e.target.closest('.btn-warning') && e.target.closest('.influencer-actions')) {
-      const btn = e.target.closest('.btn-warning');
-      toggleFavorite(btn);
-    }
-  });
-}
-
-// Toggle favorite status
-function toggleFavorite(button) {
-  const icon = button.querySelector('i');
-  const isFavorite = button.classList.contains('btn-warning');
-
-  if (isFavorite) {
-    button.classList.remove('btn-warning');
-    button.classList.add('btn-outline-secondary');
-    icon.classList.remove('fas');
-    icon.classList.add('far');
-    button.setAttribute('data-bs-original-title', 'Add to favorites');
-    showToast('Removed from favorites', 'info');
-  } else {
-    button.classList.remove('btn-outline-secondary');
-    button.classList.add('btn-warning');
-    icon.classList.remove('far');
-    icon.classList.add('fas');
-    button.setAttribute('data-bs-original-title', 'Remove from favorites');
-    showToast('Added to favorites', 'success');
+  const pagination = get('.pagination');
+  const nav = pagination.closest('nav');
+  const byId = (id) => document.getElementById(id);
+  function apply() {
+    const platforms = ['facebook', 'instagram', 'twitter', 'youtube', 'tiktok', 'pinterest'].filter(
+      (id) => byId(id)?.checked
+    );
+    const tags = ['business', 'lifestyle', 'fitness', 'fashion', 'food', 'tech', 'beauty'].filter(
+      (id) => byId(id)?.checked
+    );
+    const key = byId('sortBy').value;
+    const minimum = Number(get('input[name=rating]:checked').value) || 0;
+    const rows = records
+      .filter(({ node, followers, rating, age, categories }) => {
+        node.hidden = true;
+        return (
+          node.textContent.toLowerCase().includes(search.value.trim().toLowerCase()) &&
+          rating >= minimum &&
+          matches(byId('ageRange').value, age) &&
+          matches(byId('followerRange').value, followers) &&
+          (!tags.length || tags.some((tag) => categories.includes(tag))) &&
+          (!platforms.length ||
+            platforms.some((network) =>
+              node.querySelector(`.fa-${network === 'twitter' ? 'x-twitter' : network}`)
+            ))
+        );
+      })
+      .sort((a, b) => b[key] - a[key]);
+    const nodes = rows.map((row) => row.node);
+    nav.before(...nodes);
+    paginate(nodes, pagination, 2);
   }
-}
-
-// Initialize tooltips
-function initializeTooltips() {
-  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-  tooltipTriggerList.map((tooltipTriggerEl) => {
-    return new bootstrap.Tooltip(tooltipTriggerEl);
-  });
-}
-
-// Initialize social stats animation
-function initializeSocialStats() {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          animateSocialStats(entry.target);
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.5 }
-  );
-
-  document.querySelectorAll('.user-social-box').forEach((box) => {
-    observer.observe(box);
-  });
-}
-
-// Animate social stats
-function animateSocialStats(box) {
-  const stats = box.querySelectorAll('.social-stat span.fw-bold');
-
-  stats.forEach((stat, index) => {
-    setTimeout(() => {
-      stat.style.transform = 'scale(1.2)';
-      setTimeout(() => {
-        stat.style.transform = 'scale(1)';
-      }, 200);
-    }, index * 100);
-  });
-}
-
-// Apply filters — module-scoped, bound via event delegation below
-function applyFilters() {
-  // Collect all filter values
-  const filters = {
-    sortBy: document.getElementById('sortBy').value,
-    rating: document.querySelector('input[name="rating"]:checked').value,
-    platforms: Array.from(document.querySelectorAll('.platform-filter input:checked')).map(
-      (cb) => cb.id
-    ),
-    categories: Array.from(document.querySelectorAll('.category-filter input:checked')).map(
-      (cb) => cb.id
-    ),
-    ageRange: document.getElementById('ageRange').value,
-    followerRange: document.getElementById('followerRange').value
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    apply();
   };
-
-  logger.info('Applying filters:', filters);
-
-  // Show loading
-  const cards = document.querySelectorAll('.influencer-card');
-  cards.forEach((card) => (card.style.opacity = '0.5'));
-
-  // Simulate filter application
-  setTimeout(() => {
-    cards.forEach((card) => (card.style.opacity = '1'));
-    showToast('Filters applied successfully', 'success');
-  }, 500);
+  search.oninput = apply;
+  filters.onchange = apply;
+  get('[data-apply]').onclick = () => {
+    apply();
+    form.scrollIntoView();
+  };
+  get('[data-reset]').onclick = () => {
+    search.value = '';
+    filters.querySelectorAll('input').forEach((node) => (node.checked = node.defaultChecked));
+    filters.querySelectorAll('select').forEach((node) => (node.selectedIndex = 0));
+    apply();
+  };
+  apply();
 }
-
-// Reset filters — module-scoped, bound via event delegation below
-function resetFilters() {
-  // Reset sort
-  document.getElementById('sortBy').value = 'followers';
-
-  // Reset rating
-  document.getElementById('ratingAll').checked = true;
-
-  // Reset age and follower range
-  document.getElementById('ageRange').value = '';
-  document.getElementById('followerRange').value = '';
-
-  // Reset checkboxes to defaults
-  const defaultChecked = ['facebook', 'instagram', 'twitter', 'youtube', 'lifestyle', 'fitness'];
-  document.querySelectorAll('.filter-sidebar input[type="checkbox"]').forEach((cb) => {
-    cb.checked = defaultChecked.includes(cb.id);
-  });
-
-  showToast('Filters reset', 'info');
-}
-
-// Bind filter buttons via event delegation instead of global functions
-document.addEventListener('click', (e) => {
-  if (e.target.closest('[onclick*="applyFilters"]') || e.target.closest('.apply-filters-btn')) {
-    e.preventDefault();
-    applyFilters();
-  }
-  if (e.target.closest('[onclick*="resetFilters"]') || e.target.closest('.reset-filters-btn')) {
-    e.preventDefault();
-    resetFilters();
-  }
-});
-
-// Initialize on DOM ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeInfluencerFinder);
-} else {
-  initializeInfluencerFinder();
-}
+initializeInfluencerFinder();

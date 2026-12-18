@@ -1,3 +1,4 @@
+import { dialog, el, t, read, save } from '../utils/demo.js';
 import { showToast } from '../utils/toast.js';
 import { setLoading, resetLoading } from '../utils/button-loading.js';
 
@@ -5,6 +6,75 @@ import { setLoading, resetLoading } from '../utils/button-loading.js';
 export function initializeTimeline() {
   const visibleActivities = new Set(['user', 'system', 'security', 'transaction', 'milestone']);
 
+  const date = document.getElementById('dateFilter');
+  const search = document.getElementById('userSearch');
+  const custom = el('div', 'mt-2');
+  const dates = ['From', 'To'].map((label) => {
+    const input = el('input', 'form-control mb-2');
+    input.type = 'date';
+    input.setAttribute('aria-label', label);
+    input.onchange = updateVisibility;
+    custom.append(input);
+    return input;
+  });
+  custom.hidden = true;
+  date.after(custom);
+  const timeline = document.getElementById('timeline');
+  let age = 0;
+  for (const node of timeline.children) {
+    if (node.matches('.timeline-date')) {
+      age++;
+    } else if (node.matches('.timeline-item')) node.dataset.days = String(age - 1);
+  }
+  const day = (offset) => {
+    const when = new Date();
+    when.setDate(when.getDate() - offset);
+    return [
+      when.getFullYear(),
+      String(when.getMonth() + 1).padStart(2, '0'),
+      String(when.getDate()).padStart(2, '0')
+    ].join('-');
+  };
+  function inRange(item) {
+    const days = Number(item.dataset.days || 0);
+    if (date.value === 'custom')
+      return (
+        (!dates[0].value || day(days) >= dates[0].value) &&
+        (!dates[1].value || day(days) <= dates[1].value)
+      );
+    return days < ({ today: 1, week: 7, month: 31, year: 366 }[date.value] || 366);
+  }
+  date.onchange = () => {
+    custom.hidden = date.value !== 'custom';
+    updateVisibility();
+  };
+  search.oninput = updateVisibility;
+  for (const trigger of timeline.querySelectorAll(
+    '.dropdown-item, [data-block] + button, [data-type=transaction] button'
+  )) {
+    const item = trigger.closest('.timeline-item');
+    trigger.onclick = (event) => {
+      event.preventDefault();
+      const text = [
+        item.querySelector('.timeline-header').textContent.trim().replace(/\s+/g, ' '),
+        ...Array.from(item.querySelectorAll('.timeline-body p'), (node) => node.textContent.trim())
+      ].join('\n');
+      const { body, footer } = dialog(trigger.textContent.trim());
+      body.append(el('p', 'text-break', text));
+      if (trigger.querySelector('.fa-share')) {
+        const field = el('textarea', 'form-control');
+        field.value = text;
+        field.readOnly = true;
+        field.onfocus = () => field.select();
+        body.append(field);
+      } else {
+        const link = el('a', 'btn btn-primary', t('Download', 'Descargar', 'تنزيل'));
+        link.href = `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
+        link.download = 'activity.txt';
+        footer.append(link);
+      }
+    };
+  }
   // Filter checkboxes
   const filterCheckboxes = document.querySelectorAll('.activity-filters input[type="checkbox"]');
   filterCheckboxes.forEach((checkbox) => {
@@ -22,7 +92,11 @@ export function initializeTimeline() {
     // Update timeline items visibility
     document.querySelectorAll('.timeline-item').forEach((item) => {
       const { type } = item.dataset;
-      if (visibleActivities.has(type)) {
+      if (
+        visibleActivities.has(type) &&
+        inRange(item) &&
+        item.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+      ) {
         item.style.display = 'flex';
       } else {
         item.style.display = 'none';
@@ -47,6 +121,7 @@ export function initializeTimeline() {
       checkbox.checked = true;
     });
     document.getElementById('dateFilter').value = 'week';
+    custom.hidden = true;
     document.getElementById('userSearch').value = '';
     updateVisibility();
   });
@@ -57,6 +132,7 @@ export function initializeTimeline() {
 
     setTimeout(() => {
       addNewActivity();
+      updateVisibility();
       showToast('Timeline refreshed!', 'info');
       resetLoading(this);
     }, 1000);
@@ -78,14 +154,16 @@ export function initializeTimeline() {
 
     setTimeout(() => {
       loadMoreActivities();
+      updateVisibility();
+      this.hidden = true;
       resetLoading(this);
     }, 1000);
   });
 
   // Like and Reply buttons
   document.addEventListener('click', (e) => {
-    if (e.target.closest('.btn-outline-primary') && e.target.textContent.includes('Like')) {
-      const btn = e.target;
+    if (e.target.closest('[data-like]')) {
+      const btn = e.target.closest('button');
       btn.classList.toggle('active');
       const icon = btn.querySelector('i');
 
@@ -102,7 +180,7 @@ export function initializeTimeline() {
       }
     }
 
-    if (e.target.closest('.btn-outline-secondary') && e.target.textContent.includes('Reply')) {
+    if (e.target.closest('[data-reply]')) {
       // Show reply input
       const timelineBody = e.target.closest('.timeline-body');
       if (!timelineBody.querySelector('.reply-input')) {
@@ -121,7 +199,7 @@ export function initializeTimeline() {
 
   // Send reply
   document.addEventListener('click', (e) => {
-    if (e.target.textContent === 'Send' && e.target.closest('.reply-input')) {
+    if (e.target.matches('.reply-input button')) {
       const input = e.target.previousElementSibling;
       const replyText = input.value.trim();
 
@@ -133,7 +211,7 @@ export function initializeTimeline() {
                                 <img src="https://ui-avatars.com/api/?name=Current+User&background=667eea&color=fff" alt="Avatar" class="rounded-circle me-2" width="24" height="24">
                                 <div class="flex-grow-1">
                                     <small class="fw-bold">You</small>
-                                    <p class="mb-0 small">${replyText}</p>
+                                    <p class="mb-0 small" data-no-i18n></p>
                                 </div>
                                 <small class="text-muted">Just now</small>
                             </div>
@@ -143,6 +221,7 @@ export function initializeTimeline() {
 
         const replyInput = e.target.closest('.reply-input');
         replyInput.insertAdjacentHTML('beforebegin', replyHtml);
+        replyInput.previousElementSibling.querySelector('p').textContent = replyText;
         replyInput.remove();
 
         showToast('Reply posted!', 'success');
@@ -150,22 +229,20 @@ export function initializeTimeline() {
     }
   });
 
-  // Block IP button
-  document.addEventListener('click', (e) => {
-    if (e.target.textContent === 'Block IP') {
-      const btn = e.target;
-      setLoading(btn, 'Blocking...');
-
-      setTimeout(() => {
-        btn.innerHTML = '<i class="fas fa-check me-2"></i>Blocked';
-        btn.classList.remove('btn-danger');
-        btn.classList.add('btn-success');
-        btn.disabled = true;
-
-        showToast('IP address has been blocked!', 'success');
-      }, 1000);
-    }
-  });
+  const block = document.querySelector('[data-block]');
+  function draw() {
+    const blocked = !!read('timeline.block')[0];
+    block.textContent = blocked
+      ? t('Unblock · Demo', 'Desbloquear · Demo', 'إلغاء الحظر · تجربة')
+      : t('Block IP', 'Bloquear IP', 'حظر العنوان');
+    block.classList.toggle('btn-danger', !blocked);
+    block.classList.toggle('btn-success', blocked);
+    block.setAttribute('aria-pressed', String(blocked));
+  }
+  block.onclick = () => {
+    if (save('timeline.block', [!read('timeline.block')[0]])) draw();
+  };
+  draw();
 
   function addNewActivity() {
     const newActivity = `
@@ -226,22 +303,14 @@ export function initializeTimeline() {
     ];
 
     const loadMoreBtn = document.getElementById('loadMore');
-    const _timeline = document.getElementById('timeline');
+    const end = loadMoreBtn.parentElement;
 
     activities.forEach((activity) => {
       const activityHtml = createActivityHtml(activity);
-      loadMoreBtn.insertAdjacentHTML('beforebegin', activityHtml);
+      end.insertAdjacentHTML('beforebegin', activityHtml);
+      end.previousElementSibling.dataset.days = '3';
     });
-
-    // Add date separator
-    const dateSeparator = `
-            <div class="timeline-date">
-                <h6 class="text-muted">Last Week</h6>
-            </div>
-        `;
-    loadMoreBtn.insertAdjacentHTML('beforebegin', dateSeparator);
   }
-
   function createActivityHtml(activity) {
     let headerContent = '';
 
@@ -287,7 +356,7 @@ export function initializeTimeline() {
     visibleItems.forEach((item) => {
       const header = item.querySelector('.timeline-header');
       const body = item.querySelector('.timeline-body');
-      const time = header.querySelector('.text-muted').textContent;
+      const time = header.querySelector('.flex-grow-1 > small')?.textContent || '';
       const title = header.querySelector('h6').textContent;
       const content = body.querySelector('p')?.textContent || '';
 

@@ -118,10 +118,8 @@
                                                 <label for="language" class="form-label">Language</label>
                                                 <select class="form-select" id="language">
                                                     <option value="en" selected>English</option>
-                                                    <option value="es">Spanish</option>
-                                                    <option value="fr">French</option>
-                                                    <option value="de">German</option>
-                                                    <option value="ja">Japanese</option>
+                                                    <option value="es">Español</option>
+                                                    <option value="ar">العربية</option>
                                                 </select>
                                             </div>
 
@@ -327,7 +325,7 @@
                                             </div>
 
                                             <div class="d-flex justify-content-between">
-                                                <button type="button" class="btn btn-outline-primary">Send Test Email</button>
+                                                <button data-send-email type="button" class="btn btn-outline-primary">Send Test Email</button>
                                                 <button type="submit" class="btn btn-primary">Save Configuration</button>
                                             </div>
                                         </form>
@@ -533,7 +531,7 @@
                                                             <small class="text-muted">Get notifications in your Slack workspace</small>
                                                         </div>
                                                     </div>
-                                                    <button type="button" class="btn btn-sm btn-outline-primary">Connect</button>
+                                                    <button data-connect type="button" class="btn btn-sm btn-outline-primary">Connect</button>
                                                 </div>
                                             </div>
 
@@ -565,7 +563,7 @@
                                                             <small class="text-muted">Email marketing automation</small>
                                                         </div>
                                                     </div>
-                                                    <button type="button" class="btn btn-sm btn-outline-primary">Connect</button>
+                                                    <button data-connect type="button" class="btn btn-sm btn-outline-primary">Connect</button>
                                                 </div>
                                             </div>
 
@@ -586,17 +584,19 @@
                                         </div>
 
                                         <div class="mt-4">
-                                            <h6 class="mb-3">API Keys</h6>
+                                            <h6 class="mb-3">API access</h6>
                                             <div class="mb-3">
-                                                <label for="apiKey" class="form-label">API Key</label>
+                                                <label for="apiKey" class="form-label">Demo API key</label>
                                                 <div class="input-group">
-                                                    <input type="text" class="form-control" id="apiKey" value="sk_test_4eC39HqLyjWDarjtT1zdp7dc" readonly>
-                                                    <button class="btn btn-outline-secondary" type="button" aria-label="Copy">
+                                                    <input type="text" class="form-control" id="apiKey" value="concept-demo-sample" aria-describedby="demoKeyHelp" readonly>
+                                                    <button class="btn btn-outline-secondary" type="button" id="copyDemoKey" aria-label="Copy demo key">
                                                         <i aria-hidden="true" class="fas fa-copy"></i>
                                                     </button>
                                                 </div>
+                                                <small id="demoKeyHelp" class="form-text text-muted d-block">Try copying or replacing this sample. It cannot access any service.</small>
                                             </div>
-                                            <button type="button" class="btn btn-primary">Generate New Key</button>
+                                            <button type="button" class="btn btn-primary" id="generateDemoKey">Generate demo key</button>
+                                            <div id="demoKeyStatus" class="form-text" role="status"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -634,9 +634,9 @@
                                             <p class="text-muted">Clear various types of cached data to improve performance</p>
 
                                             <div class="d-flex gap-2 mb-4">
-                                                <button type="button" class="btn btn-outline-secondary">Clear App Cache</button>
-                                                <button type="button" class="btn btn-outline-secondary">Clear View Cache</button>
-                                                <button type="button" class="btn btn-outline-secondary">Clear All Cache</button>
+                                                <button data-clear-cache type="button" class="btn btn-outline-secondary">Clear App Cache</button>
+                                                <button data-clear-cache type="button" class="btn btn-outline-secondary">Clear View Cache</button>
+                                                <button data-clear-cache type="button" class="btn btn-outline-secondary">Clear All Cache</button>
                                             </div>
 
                                             <hr>
@@ -653,7 +653,7 @@
                                                 </select>
                                             </div>
 
-                                            <button type="submit" class="btn btn-primary mb-4">Backup Now</button>
+                                            <button data-backup type="button" class="btn btn-primary mb-4">Backup Now</button>
 
                                             <hr>
 

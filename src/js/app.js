@@ -1,6 +1,7 @@
 // Main Application JavaScript
 
 import * as bootstrap from 'bootstrap';
+import { initHeader } from './header.js';
 import { logger } from './utils/logger.js';
 
 // Make Bootstrap available globally
@@ -21,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Initialize custom components
   initSidebar();
+  initHeader();
   initFormValidation();
   initAllDataTables();
 

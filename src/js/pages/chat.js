@@ -1,11 +1,14 @@
+import { messages as threadMessages, messageId } from './chat-data.js';
+import { dialog, el, t, read, save } from '../utils/demo.js';
+import { showToast } from '../utils/toast.js';
 // Chat Page JavaScript
 import * as bootstrap from 'bootstrap';
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize tooltips
   const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-  const _tooltipList = [...tooltipTriggerList].map(
-    (tooltipTriggerEl) => new bootstrap.Tooltip(tooltipTriggerEl)
+  const _tooltipList = [...tooltipTriggerList].map((tooltipTriggerEl) =>
+    bootstrap.Tooltip.getOrCreateInstance(tooltipTriggerEl)
   );
 
   // Elements
@@ -44,45 +47,165 @@ document.addEventListener('DOMContentLoaded', () => {
   chatContacts.forEach((contact, _index) => {
     const contactId = contact.getAttribute('data-contact-id');
     conversations[contactId] = {
-      messages: [],
+      messages: threadMessages(contactId),
       element: contact
     };
-
-    // Add some initial messages for demonstration
-    if (contactId === '1') {
-      conversations[contactId].messages = [
-        { text: "Hey! How's the project going?", type: 'left', time: '2:30 PM' },
-        {
-          text: "Hi Sarah! It's going great. I just finished the dashboard redesign.",
-          type: 'right',
-          time: '2:32 PM'
-        },
-        {
-          text: "Here's the latest version for your review",
-          type: 'right',
-          time: '2:33 PM',
-          attachment: { name: 'Dashboard_Design_v2.pdf', icon: 'fa-file-pdf' }
-        },
-        { text: 'Wow, this looks amazing! 🎉', type: 'left', time: '2:35 PM' },
-        { text: 'I love the color scheme you chose.', type: 'left', time: '2:35 PM' }
-      ];
-    } else if (contactId === '2') {
-      conversations[contactId].messages = [
-        { text: 'Can you review the latest design?', type: 'left', time: '1:15 PM' },
-        { text: "Sure, I'll take a look right now", type: 'right', time: '1:16 PM' }
-      ];
-    } else if (contactId === '3') {
-      conversations[contactId].messages = [
-        { text: 'Thanks for the update!', type: 'left', time: 'Yesterday' },
-        {
-          text: "You're welcome! Let me know if you need anything else.",
-          type: 'right',
-          time: 'Yesterday'
-        }
-      ];
-    }
   });
 
+  const requested = new URLSearchParams(location.search);
+  const activeId = () => chatMessages.dataset.currentContact || '1';
+  const activeName = () => document.querySelector('.chat-contact.active h6').textContent.trim();
+  const muted = (id) => read(`mute.${id}`)[0] === true;
+  for (const thread of Object.values(conversations)) {
+    const last = thread.messages.at(-1);
+    if (last) thread.element.querySelector('.text-truncate').textContent = last.text;
+  }
+  const search = chatSidebar.querySelector('input');
+  const filter = () => {
+    const term = search.value.trim().toLowerCase();
+    for (const thread of Object.values(conversations)) {
+      const match =
+        thread.element.textContent.toLowerCase().includes(term) ||
+        thread.messages.some((m) => String(m.text).toLowerCase().includes(term));
+      thread.element.style.setProperty('display', match ? '' : 'none', 'important');
+    }
+  };
+  search.oninput = filter;
+  search.nextElementSibling.onclick = filter;
+  const [profile, settings, logout] = chatSidebar.querySelectorAll('.dropdown-menu a');
+  profile.href = 'settings.html';
+  settings.href = 'settings.html';
+  logout.onclick = (event) => {
+    event.preventDefault();
+    document.querySelector('[data-native-logout]')?.click();
+  };
+  const [view, lookup, mute, clear] = document.querySelectorAll('.chat-header .dropdown-menu a');
+  const bind = (link, callback) => {
+    link.onclick = (event) => {
+      event.preventDefault();
+      callback();
+    };
+  };
+  bind(view, () => {
+    const { body } = dialog(activeName());
+    body.append(
+      el('p', '', document.querySelector('.chat-header small').textContent),
+      el(
+        'strong',
+        '',
+        `${conversations[activeId()].messages.length} ${t('messages', 'mensajes', 'رسائل')}`
+      )
+    );
+  });
+  bind(lookup, () => {
+    const { body } = dialog(activeName());
+    const input = el('input', 'form-control');
+    input.type = 'search';
+    input.placeholder = t('Search messages', 'Buscar mensajes', 'بحث في الرسائل');
+    const results = el('div', 'mt-2');
+    body.append(input, results);
+    input.oninput = () => {
+      results.replaceChildren(
+        ...conversations[activeId()].messages
+          .filter((m) => m.text.toLowerCase().includes(input.value.toLowerCase()))
+          .map((m) => el('p', 'text-break', m.text))
+      );
+    };
+    input.oninput();
+  });
+  function muteLabel() {
+    const state = muted(activeId());
+    mute.setAttribute('aria-pressed', String(state));
+    mute.lastChild.textContent = state
+      ? t('Unmute', 'Activar sonido', 'إلغاء الكتم')
+      : t('Mute notifications', 'Silenciar', 'كتم');
+  }
+  bind(mute, () => {
+    if (save(`mute.${activeId()}`, [!muted(activeId())])) muteLabel();
+  });
+  bind(clear, () => {
+    const id = activeId();
+    const { body, footer, close } = dialog(activeName());
+    body.textContent = t(
+      'Delete local messages?',
+      '¿Eliminar mensajes locales?',
+      'حذف الرسائل المحلية؟'
+    );
+    const button = el('button', 'btn btn-danger', t('Delete', 'Eliminar', 'حذف'));
+    footer.append(button);
+    button.onclick = () => {
+      if (save(`chat.${id}`, [])) {
+        conversations[id].messages = [];
+        save(`draft.${id}`, []);
+        loadConversation(id);
+        updateContactLastMessage('');
+        close();
+      }
+    };
+  });
+  for (const button of document.querySelectorAll(
+    '.chat-header button:has(.fa-phone),.chat-header button:has(.fa-video)'
+  )) {
+    button.onclick = () => {
+      const { body, footer, close } = dialog(activeName());
+      body.append(
+        el(
+          'p',
+          '',
+          t(
+            'Call preview · No connection or recording',
+            'Vista previa · Sin conexión ni grabación',
+            'معاينة دون اتصال أو تسجيل'
+          )
+        )
+      );
+      const control = el('button', 'btn btn-outline-secondary', t('Mute', 'Silenciar', 'كتم'));
+      control.setAttribute('aria-pressed', 'false');
+      control.onclick = () => {
+        const pressed = control.classList.toggle('active');
+        control.setAttribute('aria-pressed', String(pressed));
+      };
+      const end = el('button', 'btn btn-danger', t('End', 'Finalizar', 'إنهاء'));
+      end.onclick = close;
+      footer.append(control, end);
+    };
+  }
+  messageForm.querySelector('button:has(.fa-smile)').onclick = () => {
+    const { body, close } = dialog(t('Emoji', 'Emoji', 'تعبيرات'));
+    for (const symbol of ['😀', '🙌', '👍', '❤️', '🎉', '😄', '✅', '🔥']) {
+      const button = el('button', 'btn btn-lg', symbol);
+      body.append(button);
+      button.onclick = () => {
+        messageInput.setRangeText(
+          symbol,
+          messageInput.selectionStart,
+          messageInput.selectionEnd,
+          'end'
+        );
+        save(`draft.${activeId()}`, [messageInput.value]);
+        close();
+      };
+    }
+  };
+  messageForm.querySelector('button:has(.fa-paperclip)').onclick = () => {
+    const input = el('input', '');
+    input.type = 'file';
+    const id = activeId();
+    input.onchange = () => {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 500000) {
+        showToast(t('500 KB maximum', 'Máximo 500 KB', '500 كيلوبايت كحد أقصى'), 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (id === activeId()) sendMessage({ name: file.name, url: reader.result });
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  };
   // Contact selection
   chatContacts.forEach((contact) => {
     contact.addEventListener('click', function (e) {
@@ -132,19 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Typing indicator simulation
-  let typingTimer;
-  messageInput.addEventListener('input', function () {
-    clearTimeout(typingTimer);
-
-    if (this.value.trim()) {
-      // In a real app, this would notify the other user
-      typingTimer = setTimeout(() => {
-        // Hide typing indicator after 1 second of no typing
-      }, 1000);
-    }
-  });
-
+  messageInput.addEventListener('input', () => save(`draft.${activeId()}`, [messageInput.value]));
   // Function to load conversation for a contact
   function loadConversation(contactId) {
     // Clear current messages (except typing indicator)
@@ -166,18 +277,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const conversation = conversations[contactId];
     if (conversation && conversation.messages) {
       conversation.messages.forEach((msg) => {
-        const messageDiv = createMessageElement(msg.text, msg.type, msg.time, msg.attachment);
+        const messageDiv = createMessageElement(contactId, msg);
         messagesContainer.insertBefore(messageDiv, typingIndicator);
       });
     }
 
     // Store current contact ID
     messagesContainer.setAttribute('data-current-contact', contactId);
+    messageInput.value = read(`draft.${contactId}`)[0] || '';
+    muteLabel();
+    typingIndicator.style.display = 'none';
+    save('activeChat', [contactId]);
   }
 
   // Function to send a message
-  function sendMessage() {
-    const messageText = messageInput.value.trim();
+  function sendMessage(attachment = null) {
+    const messageText = messageInput.value.trim() || attachment?.name;
 
     if (!messageText) return;
 
@@ -186,18 +301,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Create message data
     const messageData = {
+      id: messageId(),
       text: messageText,
+      attachment,
       type: 'right',
       time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
     };
 
     // Store message in conversation
     if (conversations[currentContactId]) {
-      conversations[currentContactId].messages.push(messageData);
+      const thread = conversations[currentContactId];
+      if (!save(`chat.${currentContactId}`, [...thread.messages, messageData])) return;
+      thread.messages.push(messageData);
+      save(`draft.${currentContactId}`, []);
+      updateContactLastMessage(messageText);
     }
 
     // Create message element
-    const messageDiv = createMessageElement(messageText, 'right');
+    const messageDiv = createMessageElement(currentContactId, messageData);
 
     // Remove typing indicator if shown
     typingIndicator.style.display = 'none';
@@ -214,16 +335,21 @@ document.addEventListener('DOMContentLoaded', () => {
     // Simulate received message after 1-2 seconds
     setTimeout(
       () => {
-        simulateReceivedMessage();
+        if (
+          currentContactId === activeId() &&
+          conversations[currentContactId].messages.includes(messageData) &&
+          !muted(currentContactId)
+        )
+          simulateReceivedMessage();
       },
       1000 + Math.random() * 1000
     );
   }
 
   // Function to create a message element
-  function createMessageElement(text, type = 'left', timeStr = null, attachment = null) {
+  function createMessageElement(threadId, { id, text, type, time: timeStr, attachment }) {
     const messageDiv = document.createElement('div');
-    messageDiv.className = `message message-${type} mb-3`;
+    messageDiv.className = `message message-${type === 'right' ? 'right' : 'left'} mb-3`;
 
     const time =
       timeStr ||
@@ -237,8 +363,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (attachment) {
         messageContent = `
                     <div class="message-attachment mb-2">
-                        <i class="fas ${attachment.icon} text-danger me-2"></i>
-                        <span>${attachment.name}</span>
+                        <i class="fas fa-file text-danger me-2"></i>
+                        <span>${escapeHtml(attachment.name)}</span>
                         <a href="#" class="ms-2"><i class="fas fa-download"></i></a>
                     </div>
                 `;
@@ -251,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="message-bubble">
                             ${messageContent}
                         </div>
-                        <small class="text-muted">${time} <i class="fas fa-check-double text-primary ms-1"></i></small>
+                        <small class="text-muted">${escapeHtml(time)} <i class="fas fa-check-double text-primary ms-1"></i></small>
                     </div>
                 </div>
             `;
@@ -283,12 +409,30 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="message-bubble">
                             <p class="mb-0">${escapeHtml(text)}</p>
                         </div>
-                        <small class="text-muted">${time}</small>
+                        <small class="text-muted">${escapeHtml(time)}</small>
                     </div>
                 </div>
             `;
     }
 
+    const link = messageDiv.querySelector('.message-attachment a');
+    if (link) {
+      const local = /^data:[^,]*;base64,/.test(attachment.url);
+      link.href = local
+        ? attachment.url
+        : `data:text/plain;charset=utf-8,${encodeURIComponent(`${attachment.name}\n${text}`)}`;
+      link.download = local ? attachment.name : `${attachment.name}.txt`;
+      link.setAttribute('aria-label', t('Download', 'Descargar', 'تنزيل'));
+    }
+    const actions = el('div', '');
+    actions.dataset.flowMessage = JSON.stringify({
+      kind: 'chat',
+      threadId,
+      messageId: id,
+      title: text.slice(0, 160),
+      highlight: requested.get('thread') === threadId && requested.get('message') === id
+    });
+    messageDiv.querySelector('.message-bubble').parentElement.append(actions);
     return messageDiv;
   }
 
@@ -356,19 +500,20 @@ document.addEventListener('DOMContentLoaded', () => {
           'Thanks for sharing!'
         ];
 
+        if (
+          currentContactId !== activeId() ||
+          muted(currentContactId) ||
+          !conversations[currentContactId].messages.length
+        )
+          return;
         const randomResponse = responses[Math.floor(Math.random() * responses.length)];
         const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-        // Store message in conversation
-        if (conversations[currentContactId]) {
-          conversations[currentContactId].messages.push({
-            text: randomResponse,
-            type: 'left',
-            time
-          });
-        }
-
-        const messageDiv = createMessageElement(randomResponse, 'left');
+        const reply = { id: messageId(), text: randomResponse, type: 'left', time };
+        const thread = conversations[currentContactId];
+        if (!save(`chat.${currentContactId}`, [...thread.messages, reply])) return;
+        thread.messages.push(reply);
+        const messageDiv = createMessageElement(currentContactId, reply);
 
         chatMessages.insertBefore(messageDiv, typingIndicator);
         scrollToBottom();
@@ -454,6 +599,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return div.innerHTML;
   }
 
+  const requestedId = requested.get('thread');
+  const current = Object.hasOwn(conversations, requestedId)
+    ? conversations[requestedId]
+    : conversations[read('activeChat')[0]];
+  if (current) {
+    chatContacts.forEach((contact) =>
+      contact.classList.toggle('active', contact === current.element)
+    );
+  }
   // Initial setup - load first conversation
   const activeContact = document.querySelector('.chat-contact.active');
   if (activeContact) {

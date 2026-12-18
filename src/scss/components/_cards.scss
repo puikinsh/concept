@@ -120,3 +120,8 @@
     }
   }
 }
+.store-metrics .revenue-card {
+  .card-body { padding: 1.4rem; }
+  .metric-value { margin: 0; }
+  .sparkline-container { top: 62%; }
+}

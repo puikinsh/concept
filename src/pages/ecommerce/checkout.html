@@ -17,7 +17,7 @@
                     <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
                         <div class="page-header">
                             <h2 class="pageheader-title">Checkout</h2>
-                            <p class="pageheader-text">Complete your purchase by providing shipping and payment information.</p>
+                            <p class="pageheader-text">Local checkout demo. Use fictional information only. No payment is processed.</p>
                             <div class="page-breadcrumb">
                                 <nav aria-label="breadcrumb">
                                     <ol class="breadcrumb">
@@ -134,7 +134,7 @@
                                     <hr class="mb-4">
 
                                     <div class="form-check mb-3">
-                                        <input type="checkbox" class="form-check-input" id="sameAddress">
+                                        <input type="checkbox" class="form-check-input" id="sameAddress" checked>
                                         <label class="form-check-label" for="sameAddress">
                                             Billing address is the same as shipping address
                                         </label>
@@ -143,7 +143,7 @@
                                     <div class="form-check mb-3">
                                         <input type="checkbox" class="form-check-input" id="saveInfo">
                                         <label class="form-check-label" for="saveInfo">
-                                            Save this information for next time
+                                            Remember my country for next time
                                         </label>
                                     </div>
                                 </div>
@@ -297,14 +297,14 @@
                                     </div>
                                 </div>
 
-                                <button type="button" class="btn btn-primary btn-lg w-100" onclick="completeOrder()">
+                                <button type="button" class="btn btn-primary btn-lg w-100" id="completeOrder">
                                     <i class="fas fa-lock me-2"></i>Complete Order
                                 </button>
 
                                 <div class="text-center mt-3">
                                     <small class="text-muted">
                                         <i class="fas fa-shield-alt me-1"></i>
-                                        Secure checkout powered by SSL encryption
+                                        Local demo only. No payment is processed.
                                     </small>
                                 </div>
                             </div>
@@ -350,27 +350,5 @@
 <!-- Page Specific Scripts -->
 <script type="module" src="/js/pages/checkout.js"></script>
 
-<script>
-// Payment method toggle
-document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
-    radio.addEventListener('change', function() {
-        document.getElementById('creditCardForm').style.display = 'none';
-        document.getElementById('paypalForm').style.display = 'none';
-        document.getElementById('applePayForm').style.display = 'none';
 
-        if (this.id === 'creditCard') {
-            document.getElementById('creditCardForm').style.display = 'block';
-        } else if (this.id === 'paypal') {
-            document.getElementById('paypalForm').style.display = 'block';
-        } else if (this.id === 'applePay') {
-            document.getElementById('applePayForm').style.display = 'block';
-        }
-    });
-});
-
-function completeOrder() {
-    // In real app, would validate and submit order
-    alert('Order completed successfully!');
-}
-</script>
 {{/inline}}

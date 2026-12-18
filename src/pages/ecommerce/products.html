@@ -529,7 +529,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div>
+                <form id="addProductForm">
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="productName" class="form-label">Product Name</label>
@@ -550,11 +550,11 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label for="productPrice" class="form-label">Price</label>
-                            <input type="number" class="form-control" id="productPrice" step="0.01" required>
+                            <input type="number" class="form-control" id="productPrice" min="0.01" max="9999999" step="0.01" required>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="productStock" class="form-label">Stock Quantity</label>
-                            <input type="number" class="form-control" id="productStock" required>
+                            <input type="number" class="form-control" id="productStock" min="0" max="99999" required>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="productSKU" class="form-label">SKU</label>
@@ -567,9 +567,9 @@
                     </div>
                     <div class="mb-3">
                         <label for="productImage" class="form-label">Product Image</label>
-                        <input type="file" class="form-control" id="productImage" accept="image/*">
+                        <input type="file" class="form-control" id="productImage" accept="image/jpeg,image/png,image/webp">
                     </div>
-                </div>
+                </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

@@ -1,6 +1,6 @@
 import { logger } from '../utils/logger.js';
-import { showToast } from '../utils/toast.js';
-import { setLoading, resetLoading } from '../utils/button-loading.js';
+import { dialog, el, paginate, t } from '../utils/demo.js';
+import { Tooltip } from 'bootstrap';
 
 // Influencer Profile Page functionality
 export function initializeInfluencerProfile() {
@@ -114,37 +114,40 @@ function initializeMessageForm() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
 
-    // Get form data
-    const _formData = {
-      name: document.getElementById('yourName').value,
-      email: document.getElementById('yourEmail').value,
-      subject: document.getElementById('subject').value,
-      message: document.getElementById('message').value
-    };
-
-    // Show loading state
-    const submitBtn = form.querySelector('button[type="submit"]');
-    setLoading(submitBtn, 'Sending...');
-
-    // Simulate sending message
-    setTimeout(() => {
-      resetLoading(submitBtn);
-      showToast('Message sent successfully! Michael will get back to you soon.', 'success');
-      form.reset();
-
-      const reviewsTab = document.getElementById('reviews-tab');
-      if (reviewsTab) {
-        reviewsTab.click();
-      }
-    }, 2000);
+    const { body } = dialog(
+      t(
+        'Local preview · Nothing sent',
+        'Vista previa local · Sin enviar',
+        'معاينة محلية · لم يتم الإرسال'
+      )
+    );
+    for (const field of form.querySelectorAll('input,textarea'))
+      body.append(el('p', 'text-break', field.value));
   });
+  const button = form.querySelector('[type=submit]');
+  button.textContent = t('Preview message', 'Vista previa', 'معاينة الرسالة');
+  paginate(
+    [...document.querySelectorAll('#reviews .review-block')],
+    document.querySelector('#reviews .pagination'),
+    2
+  );
+  for (const link of document.querySelectorAll('.social-channels a')) {
+    link.onclick = (event) => {
+      event.preventDefault();
+      const { body } = dialog(t('Channel', 'Canal', 'القناة'));
+      const copy = el('input', 'form-control');
+      copy.value = link.textContent.trim();
+      copy.readOnly = true;
+      copy.onfocus = () => copy.select();
+      body.append(copy);
+    };
+  }
 }
-
 // Initialize tooltips
 function initializeTooltips() {
   const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
   tooltipTriggerList.map((tooltipTriggerEl) => {
-    return new bootstrap.Tooltip(tooltipTriggerEl);
+    return Tooltip.getOrCreateInstance(tooltipTriggerEl);
   });
 }
 
@@ -195,13 +198,11 @@ document.addEventListener('click', (e) => {
     const packageName = card.querySelector('.card-header h4').textContent;
     const price = card.querySelector('.card-body h1').textContent;
 
-    showToast(
-      `Selected ${packageName} package (${price}/month). Redirecting to checkout...`,
-      'info'
-    );
+    document.getElementById('subject').value = `${packageName} · ${price}`;
+    document.getElementById('messages-tab').click();
+    document.getElementById('messages-tab').scrollIntoView();
   }
 });
-
 // Social channel hover effects
 document.addEventListener('DOMContentLoaded', () => {
   const socialLinks = document.querySelectorAll('.social-channels a');

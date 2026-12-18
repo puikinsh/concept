@@ -4,6 +4,14 @@ A modern, responsive admin dashboard template built with Bootstrap 5, featuring 
 
 ![Concept Bootstrap 5 Admin Dashboard](concept-bootstrap-5-admin-dashboard.png)
 
+## Try the Concept dashboard
+
+Search recent orders, filter by fulfillment and update an order. Reload to check the saved status. Open **Order fulfillment** in Reports and select **Ask analyst** to explore the sample data.
+
+**[Concept 5.1.0](https://github.com/puikinsh/concept/releases/tag/v5.1.0)** · [Try Fulfillment queue](https://colorlib.com/polygon/concept/index.html?tool=focus) · [33 components](https://concept.colorlib.com/components/) · [Page builder](https://colorlib.com/polygon/concept/index.html?tool=templates) · [Guides](https://concept.colorlib.com/docs/)
+
+The [dashboard guide](DASHBOARD.md) covers local setup, rearranging dashboard sections, exporting HTML and running the browser tests.
+
 ## 🌟 Live Demo
 
 Experience the full power of Concept dashboard:

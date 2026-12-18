@@ -11,26 +11,23 @@
         <div class="dashboard-wrapper">
             <div class="dashboard-content">
                 <div class="container-fluid">
-                    <!-- Page Header -->
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="page-header">
-                                <h2 class="pageheader-title">E-commerce Dashboard Template</h2>
-                                <p class="pageheader-text">Nulla euismod urna eros, sit amet scelerisque torton lectus vel mauris facilisis faucibus at enim quis massa lobortis rutrum.</p>
-                                <div class="page-breadcrumb">
-                                    <nav aria-label="breadcrumb">
-                                        <ol class="breadcrumb">
-                                            <li class="breadcrumb-item"><a href="#" class="breadcrumb-link">Dashboard</a></li>
-                                            <li class="breadcrumb-item active" aria-current="page">E-Commerce Dashboard Template</li>
-                                        </ol>
-                                    </nav>
-                                </div>
-                            </div>
+                    <div class="page-header d-flex align-items-center flex-wrap gap-3 justify-content-between">
+                        <div>
+                            <h1 class="pageheader-title mb-1">Store overview</h1>
+                            <p class="pageheader-text mb-0">Revenue, acquisition and fulfillment across your store.</p>
                         </div>
+                        <nav aria-label="Store tools" data-page-tools class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-light" href="index.html?tool=analyst">
+                                <i class="fas fa-chart-line me-1" aria-hidden="true"></i>Sales analyst
+                            </a>
+                            <a class="btn btn-primary" href="index.html?tool=customize">
+                                Customize dashboard <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+                            </a>
+                        </nav>
                     </div>
 
                     <!-- Revenue Cards -->
-                    <div class="row">
+                    <div class="row store-metrics" data-widget-title="Revenue overview">
                         <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 col-12">
                             <div class="card revenue-card">
                                 <div class="sparkline-container">
@@ -39,7 +36,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Total Revenue</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">$12099</h1>
+                                        <p class="h2 mb-1">$42,500</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-success fw-bold">
                                         <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span><span class="ms-1">5.86%</span>
@@ -55,7 +52,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Affiliate Revenue</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">$12099</h1>
+                                        <p class="h2 mb-1">$12,099</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-success fw-bold">
                                         <span><i class="fa fa-fw fa-arrow-up"></i></span><span>5.86%</span>
@@ -71,7 +68,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Refunds</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">0.00</h1>
+                                        <p class="h2 mb-1">$320</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-primary fw-bold">
                                         <span>N/A</span>
@@ -87,7 +84,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Avg. Revenue Per User</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">$28000</h1>
+                                        <p class="h2 mb-1">$85</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-secondary fw-bold">
                                         <span>-2.00%</span>
@@ -98,95 +95,115 @@
                     </div>
 
                     <!-- Recent Orders & Customer Acquisition -->
-                    <div class="row mt-4">
+                    <div class="row mt-4" data-widget-title="Orders and acquisition">
                         <div class="col-xl-9 col-lg-12">
-                            <div class="card">
-                                <h5 class="card-header">Recent Orders</h5>
+                            <section id="recent-orders" class="card" aria-labelledby="orders-title">
+                                <div class="card-header d-flex align-items-center flex-wrap gap-2">
+                                    <h2 class="h5 me-auto mb-0" id="orders-title">Recent orders</h2>
+                                    <input type="search" class="form-control form-control-sm" aria-label="Search orders" placeholder="Search orders…">
+                                    <select class="form-select form-select-sm" aria-label="Filter by status">
+                                        <option value="">All statuses</option>
+                                        <option value="Processing">Processing</option>
+                                        <option value="In transit">In transit</option>
+                                        <option value="Delivered">Delivered</option>
+                                    </select>
+                                </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table">
+                                        <table class="table align-middle mb-0">
                                             <thead class="bg-light">
                                                 <tr>
-                                                    <th scope="col" class="border-0">#</th>
-                                                    <th scope="col" class="border-0">Image</th>
-                                                    <th scope="col" class="border-0">Product Name</th>
-                                                    <th scope="col" class="border-0">Product Id</th>
-                                                    <th scope="col" class="border-0">Quantity</th>
-                                                    <th scope="col" class="border-0">Price</th>
-                                                    <th scope="col" class="border-0">Order Time</th>
-                                                    <th scope="col" class="border-0">Customer</th>
-                                                    <th scope="col" class="border-0">Status</th>
+                                                    <th scope="col">Order</th>
+                                                    <th scope="col">Product</th>
+                                                    <th scope="col">Customer</th>
+                                                    <th scope="col">Qty</th>
+                                                    <th scope="col">Total</th>
+                                                    <th scope="col">Status</th>
+                                                    <th scope="col"><span class="visually-hidden">Actions</span></th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr>
-                                                    <td>1</td>
-                                                    <td>
-                                                        <div class="product-icon bg-primary-light">
-                                                            <i class="fas fa-box"></i>
-                                                        </div>
-                                                    </td>
-                                                    <td>Product #1</td>
-                                                    <td>id000001</td>
-                                                    <td>20</td>
-                                                    <td>$80.00</td>
-                                                    <td>27-08-2018 01:22:12</td>
-                                                    <td>Patricia J. King</td>
-                                                    <td><span class="badge-dot badge-brand me-1"></span>InTransit</td>
-                                                </tr>
-                                                <tr>
-                                                    <td>2</td>
-                                                    <td>
-                                                        <div class="product-icon bg-success-light">
-                                                            <i class="fas fa-tshirt"></i>
-                                                        </div>
-                                                    </td>
-                                                    <td>Product #2</td>
-                                                    <td>id000002</td>
-                                                    <td>12</td>
-                                                    <td>$180.00</td>
-                                                    <td>25-08-2018 21:12:56</td>
-                                                    <td>Rachel J. Wicker</td>
-                                                    <td><span class="badge-dot badge-success me-1"></span>Delivered</td>
-                                                </tr>
-                                                <tr>
+                                                <tr data-order="1048">
+                                                    <td><strong>#1048</strong> <small class="d-block text-muted">14:20</small></td>
+                                                    <td><i class="fas fa-box fa-fw me-2" aria-hidden="true"></i>Gift box</td>
+                                                    <td>Marta Silva</td>
                                                     <td>3</td>
-                                                    <td>
-                                                        <div class="product-icon bg-warning-light">
-                                                            <i class="fas fa-laptop"></i>
-                                                        </div>
-                                                    </td>
-                                                    <td>Product #3</td>
-                                                    <td>id000003</td>
-                                                    <td>23</td>
-                                                    <td>$820.00</td>
-                                                    <td>24-08-2018 14:12:77</td>
-                                                    <td>Michael K. Ledford</td>
-                                                    <td><span class="badge-dot badge-success me-1"></span>Delivered</td>
+                                                    <td>$84.00</td>
+                                                    <td><span class="order-state" data-default="Processing">Processing</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1048">Update</button></td>
                                                 </tr>
-                                                <tr>
-                                                    <td>4</td>
-                                                    <td>
-                                                        <div class="product-icon bg-info-light">
-                                                            <i class="fas fa-mobile-alt"></i>
-                                                        </div>
-                                                    </td>
-                                                    <td>Product #4</td>
-                                                    <td>id000004</td>
-                                                    <td>34</td>
-                                                    <td>$340.00</td>
-                                                    <td>23-08-2018 09:12:35</td>
-                                                    <td>Michael K. Ledford</td>
-                                                    <td><span class="badge-dot badge-success me-1"></span>Delivered</td>
+                                                <tr data-order="1047">
+                                                    <td><strong>#1047</strong> <small class="d-block text-muted">13:25</small></td>
+                                                    <td><i class="fas fa-tshirt fa-fw me-2" aria-hidden="true"></i>Studio tee</td>
+                                                    <td>Rachel Wicker</td>
+                                                    <td>2</td>
+                                                    <td>$72.00</td>
+                                                    <td><span class="order-state" data-default="In transit">In transit</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1047">Update</button></td>
                                                 </tr>
-                                                <tr>
-                                                    <td colspan="9"><a href="#" class="btn btn-outline-light float-end">View Details</a></td>
+                                                <tr data-order="1046">
+                                                    <td><strong>#1046</strong> <small class="d-block text-muted">11:07</small></td>
+                                                    <td><i class="fas fa-laptop fa-fw me-2" aria-hidden="true"></i>Laptop stand</td>
+                                                    <td>Michael Reed</td>
+                                                    <td>1</td>
+                                                    <td>$89.00</td>
+                                                    <td><span class="order-state" data-default="Delivered">Delivered</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1046">Update</button></td>
+                                                </tr>
+                                                <tr data-order="1045">
+                                                    <td><strong>#1045</strong> <small class="d-block text-muted">09:12</small></td>
+                                                    <td><i class="fas fa-mobile-alt fa-fw me-2" aria-hidden="true"></i>Wireless charger</td>
+                                                    <td>Jenny Reed</td>
+                                                    <td>2</td>
+                                                    <td>$118.00</td>
+                                                    <td><span class="order-state" data-default="In transit">In transit</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1045">Update</button></td>
+                                                </tr>
+                                                <tr data-order="1044">
+                                                    <td><strong>#1044</strong> <small class="d-block text-muted">08:41</small></td>
+                                                    <td><i class="fas fa-headphones fa-fw me-2" aria-hidden="true"></i>Studio headphones</td>
+                                                    <td>Joseph Kay</td>
+                                                    <td>1</td>
+                                                    <td>$249.00</td>
+                                                    <td><span class="order-state" data-default="Processing">Processing</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1044">Update</button></td>
+                                                </tr>
+                                                <tr data-order="1043">
+                                                    <td><strong>#1043</strong> <small class="d-block text-muted">07:59</small></td>
+                                                    <td><i class="fas fa-camera fa-fw me-2" aria-hidden="true"></i>Film camera</td>
+                                                    <td>Naomi Fong</td>
+                                                    <td>1</td>
+                                                    <td>$109.00</td>
+                                                    <td><span class="order-state" data-default="Delivered">Delivered</span></td>
+                                                    <td><button class="btn btn-sm btn-light" type="button" aria-label="Edit order 1043">Update</button></td>
                                                 </tr>
                                             </tbody>
                                         </table>
                                     </div>
+                                    <div class="px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                        <p class="mb-0 small" data-order-count role="status"></p>
+                                        <button class="btn btn-link btn-sm" type="button" data-clear-orders>Clear filters</button>
+                                    </div>
+                                    <p class="px-3 text-danger" role="alert" hidden>Storage unavailable. Changes last only until reload.</p>
                                 </div>
-                            </div>
+                                <dialog aria-labelledby="edit-order-title">
+                                    <form method="dialog">
+                                        <h2 class="h5" id="edit-order-title">Update order</h2>
+                                        <p data-order-details></p>
+                                        <label for="fulfillment" class="form-label">Fulfillment status</label>
+                                        <select id="fulfillment" class="form-select">
+                                            <option value="Processing">Processing</option>
+                                            <option value="In transit">In transit</option>
+                                            <option value="Delivered">Delivered</option>
+                                        </select>
+                                        <p class="text-muted small my-3">Demo changes stay in this browser.</p>
+                                        <div class="d-flex justify-content-end gap-2">
+                                            <button type="submit" class="btn btn-light" value="cancel">Cancel</button>
+                                            <button type="submit" class="btn btn-primary" value="save">Save status</button>
+                                        </div>
+                                    </form>
+                                </dialog>
+                            </section>
                         </div>
                         <div class="col-xl-3 col-lg-6">
                             <div class="card">
@@ -195,23 +212,14 @@
                                     <div class="chart-container chart-container-sm">
                                         <canvas id="customer-acquisition"></canvas>
                                     </div>
-                                    <div class="text-center mt-3">
-                                        <span class="legend-item me-2">
-                                            <span class="fa-xs text-primary me-1 legend-tile"><i class="fa fa-fw fa-square"></i></span>
-                                            <span class="legend-text">Returning</span>
-                                        </span>
-                                        <span class="legend-item me-2">
-                                            <span class="fa-xs text-secondary me-1 legend-tile"><i class="fa fa-fw fa-square"></i></span>
-                                            <span class="legend-text">First Time</span>
-                                        </span>
-                                    </div>
+
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Product Category, Product Sales, Top Campaigns -->
-                    <div class="row mt-4">
+                    <div class="row mt-4" data-widget-title="Products and campaigns">
                         <div class="col-xl-3 col-lg-6">
                             <div class="card">
                                 <h5 class="card-header">Product Category</h5>
@@ -292,7 +300,7 @@
                                                 </tr>
                                                 <tr>
                                                     <td colspan="3">
-                                                        <a href="#" class="btn btn-outline-light btn-sm float-end">Details</a>
+                                                        <a href="#" data-report class="btn btn-outline-light btn-sm float-end">Details</a>
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -304,13 +312,13 @@
                     </div>
 
                     <!-- Stats Cards Row -->
-                    <div class="row mt-4">
+                    <div class="row mt-4" data-widget-title="Sales and customers">
                         <div class="col-xl-3 col-lg-3 col-md-6">
                             <div class="card border-3 border-top border-top-primary">
                                 <div class="card-body">
                                     <h5 class="text-muted">Sales</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">$12099</h1>
+                                        <p class="h2 mb-1">$12099</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-success fw-bold">
                                         <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span>
@@ -324,7 +332,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">New Customer</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">1245</h1>
+                                        <p class="h2 mb-1">1245</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-success fw-bold">
                                         <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span>
@@ -338,7 +346,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Visitor</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">13000</h1>
+                                        <p class="h2 mb-1">13000</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-success fw-bold">
                                         <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span>
@@ -352,7 +360,7 @@
                                 <div class="card-body">
                                     <h5 class="text-muted">Total Orders</h5>
                                     <div class="metric-value d-inline-block">
-                                        <h1 class="mb-1">1340</h1>
+                                        <p class="h2 mb-1">1340</p>
                                     </div>
                                     <div class="metric-label d-inline-block float-end text-danger fw-bold">
                                         <span class="icon-circle-small icon-box-xs text-danger bg-danger-light"><i class="fa fa-fw fa-arrow-down"></i></span>
@@ -364,7 +372,7 @@
                     </div>
 
                     <!-- Revenue by Category & Total Revenue -->
-                    <div class="row mt-4">
+                    <div class="row mt-4" data-widget-title="Revenue trends">
                         <div class="col-xl-5 col-lg-5">
                             <div class="card">
                                 <h5 class="card-header">Revenue by Category</h5>
@@ -394,7 +402,7 @@
                     </div>
 
                     <!-- Social Sales, Traffic Sources, Country Sales -->
-                    <div class="row mt-4">
+                    <div class="row mt-4" data-widget-title="Sales by source">
                         <div class="col-xl-5 col-lg-6">
                             <div class="card">
                                 <h5 class="card-header">Sales By Social Source</h5>
@@ -438,7 +446,7 @@
                                     </ul>
                                 </div>
                                 <div class="card-footer text-center">
-                                    <a href="#" class="btn-primary-link">View Details</a>
+                                    <a href="#" data-report class="btn-primary-link">View Details</a>
                                 </div>
                             </div>
                         </div>
@@ -490,7 +498,7 @@
                                     </ul>
                                 </div>
                                 <div class="card-footer text-center">
-                                    <a href="#" class="btn-primary-link">View Details</a>
+                                    <a href="#" data-report class="btn-primary-link">View Details</a>
                                 </div>
                             </div>
                         </div>
@@ -537,7 +545,7 @@
                                     </ul>
                                 </div>
                                 <div class="card-footer text-center">
-                                    <a href="#" class="btn-primary-link">View Details</a>
+                                    <a href="#" data-report class="btn-primary-link">View Details</a>
                                 </div>
                             </div>
                         </div>
@@ -549,12 +557,16 @@
     </div>
 
     {{> layouts/scripts }}
+    <script type="module" src="/js/pages/reports.js"></script>
 
     <script type="module">
     import { createSparkline, createLineChart, createDoughnutChart, createBarChart, colors } from '/js/components/charts.js';
 
+    import { initOrders } from '/js/pages/recent-orders.js';
+
     // Initialize charts
     document.addEventListener('DOMContentLoaded', () => {
+        initOrders();
         // Initialize sparklines
         createSparkline('#sparkline-revenue', [5, 10, 5, 20, 15, 25, 20, 30], {
             color: colors.primary

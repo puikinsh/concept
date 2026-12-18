@@ -86,3 +86,67 @@ body {
     transition: none; // Disable transition on mobile to prevent janky animations
   }
 }
+
+#recent-orders {
+  scroll-margin-top: 85px;
+
+  .card-header { flex-direction: row; }
+  .card-header input { flex: 1 1 12rem; max-width: 22rem; }
+  .card-header select { width: auto; }
+  th, td { padding-inline: .85rem; }
+  .order-state {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    white-space: nowrap;
+    &::before {
+      content: '';
+      width: .55rem;
+      height: .55rem;
+      border-radius: 50%;
+      background: $warning;
+    }
+  }
+
+  [data-status="In transit"] .order-state::before { background: $primary; }
+  [data-status="Delivered"] .order-state::before { background: $success; }
+
+  dialog {
+    margin: auto;
+    border: 0;
+    border-radius: .65rem;
+    width: min(94vw, 24rem);
+    padding: 1.5rem;
+    color: inherit;
+    &::backdrop { background: rgba($sidebar-bg, .55); }
+  }
+
+  @include media-breakpoint-down(md) {
+    .card-header { padding: 1rem; }
+    .card-header h2 { flex-basis: 100%; }
+    .card-header input { flex-basis: 9rem; max-width: none; }
+    .card-header select { flex-grow: 1; }
+    .card-header input, .card-header select { min-height: 40px; }
+    thead { @include visually-hidden(); }
+    tr:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding: .8rem 1rem;
+      border-bottom: 1px solid $gray-200;
+    }
+    td {
+      padding: .15rem 0;
+      border: 0;
+      &:nth-child(1) { grid-row: 1; grid-column: 1; }
+      &:nth-child(1) small { display: inline !important; }
+      &:nth-child(2) { grid-row: 2; grid-column: 1; font-weight: 600; }
+      &:nth-child(3) { grid-row: 3; grid-column: 1; }
+      &:nth-child(4) { grid-row: 3; grid-column: 2; text-align: end; }
+      &:nth-child(4)::before { content: 'Qty '; }
+      &:nth-child(5) { grid-row: 2; grid-column: 2; text-align: end; font-weight: 600; }
+      &:nth-child(6) { grid-row: 4; grid-column: 1; }
+      &:nth-child(7) { grid-row: 4; grid-column: 2; text-align: end; }
+    }
+  }
+}

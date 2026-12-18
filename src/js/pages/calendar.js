@@ -1,4 +1,6 @@
 import { Calendar } from '@fullcalendar/core';
+import es from '@fullcalendar/core/locales/es';
+import ar from '@fullcalendar/core/locales/ar';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
@@ -69,17 +71,13 @@ export function initializeCalendar() {
     plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, bootstrap5Plugin],
     themeSystem: 'bootstrap5',
     initialView: 'dayGridMonth',
+    locales: [es, ar],
+    locale: document.documentElement.lang,
+    direction: document.documentElement.dir,
     headerToolbar: {
       left: 'prev,next today',
       center: 'title',
       right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
-    },
-    buttonText: {
-      today: 'Today',
-      month: 'Month',
-      week: 'Week',
-      day: 'Day',
-      list: 'List'
     },
     events: events.map((event) => ({
       ...event,
@@ -145,6 +143,9 @@ function initializeMiniCalendar() {
   const miniCalendar = new Calendar(miniCalendarEl, {
     plugins: [dayGridPlugin, interactionPlugin],
     initialView: 'dayGridMonth',
+    locales: [es, ar],
+    locale: document.documentElement.lang,
+    direction: document.documentElement.dir,
     headerToolbar: {
       left: 'prev',
       center: 'title',
@@ -162,6 +163,15 @@ function initializeMiniCalendar() {
   });
 
   miniCalendar.render();
+  window.addEventListener('legacychange', ({ detail }) => {
+    for (const view of [calendar, miniCalendar]) {
+      if (view.getOption('locale') === detail.lang) continue;
+      view.batchRendering(() => {
+        view.setOption('locale', detail.lang);
+        view.setOption('direction', document.documentElement.dir);
+      });
+    }
+  });
 
   // Fix mini calendar navigation icons
   setTimeout(() => {
